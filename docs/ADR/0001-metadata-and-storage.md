@@ -84,3 +84,11 @@
 - Для SAF нужен staging-файл; NIO desugaring может поддержать нужные Path/Files/channel API на minSdk 21, но конкретные методы и поведение должны быть протестированы.
 - ICU4J 79.1 — текущий кандидат на воспроизводимую офлайн-транслитерацию. Требует Java 11+ и, возможно, core library desugaring на Android API 21+. Не добавлять зависимость до compile/runtime и APK-size тестов.
 - Platform ICU: android.icu пакет API 24; Transliterator API 29; данные и версии зависят от Android устройства. Не использовать как единственный стабильный движок.
+
+
+## Дополнение: направление raw-preserving writer
+
+- Дополнительно проверен TagLib 2.2.1. Несмотря на Android build guide и UnknownFrame, стандартный render path обнуляет frame flags, не сериализует extended header и отбрасывает часть кадров; как writer не принят.
+- На текущем этапе ни Jaudiotagger Kotlin, ни mp3agic, ни TagLib не проходят строгий критерий отсутствия потерь без внешнего raw validation/патчей.
+- Следующий прототип должен сравнить patch/fork существующей библиотеки с ограниченным raw-preserving writer. Последний должен копировать неизменяемые frames byte-for-byte в исходной последовательности, менять только разрешённые text frames и fail-closed блокировать неизвестные структуры, которые требуют неподдержанной трансформации.
+- Перед заменой оригинала обязательны повторный raw parse, сравнение unknown frames, frame flags/order и SHA-256 MPEG frame region.
