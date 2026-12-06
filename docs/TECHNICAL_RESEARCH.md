@@ -336,3 +336,42 @@ Android build guide: https://github.com/taglib/taglib/blob/master/INSTALL.md
 - проверить, какие встроенные ICU data files и third-party notices попадают в выбранный artifact;
 - не удалять notices при R8/minification и при сборке split APK.
 Источник: https://github.com/unicode-org/icu/blob/main/LICENSE
+
+
+## 17. Минимальная тестовая матрица raw-preserving writer
+
+Эта матрица — критерий допуска writer к пользовательской записи, а не утверждение, что тесты уже реализованы.
+
+### ID3 fixtures
+- ID3v2.2: 3-byte frame IDs, 24-bit frame sizes, multiple frames, unknown frame IDs, PIC artwork.
+- ID3v2.3: Latin-1 and UTF-16 frames; multiple COMM/TXXX/APIC; tag-level unsynchronisation; extended header; extended header with CRC; padding; compressed/encrypted/grouped frames.
+- ID3v2.4: UTF-8/UTF-16BE/UTF-16/Latin-1 per frame; frame-level unsynchronisation; DLI; footer; extended header; multiple pictures and user text.
+- Both ID3v1 and ID3v2 present; ID3v1 only; no ID3 tags; ID3v2 plus APE/Lyrics3/trailing custom data.
+- Unknown binary frames, private frames, chapters/TOC, embedded objects, duplicate frame IDs and unusual frame order.
+- Malformed fixtures: truncated header, frame size overflow, invalid synchsafe bytes, invalid frame IDs, invalid flags, invalid footer, incomplete extended header, truncated compressed/encrypted prefixes.
+
+### Assertions
+1. Every source byte in tag region belongs to a validated header, frame, extended-header/footer or padding segment; unaccounted bytes cause rejection.
+2. Untouched frame records preserve exact byte sequence, payload, flags and relative order.
+3. Only explicitly selected supported text frame payloads may change.
+4. Unknown frames are never silently dropped; if they cannot be preserved exactly, reject before writing.
+5. Malformed or unsupported structures reject before a staging file can replace/copy over the original.
+6. Re-read output and verify target values, version, encoding, flags, frame order, and all untouched raw frames.
+7. Compute SHA-256 for the exact MPEG audio frame region before/after; hashes must match. Test CBR/VBR, Xing/Info, leading junk, ID3v1 and custom trailing blocks.
+8. Test staging failure, no free space, short read/write, cancellation, provider write denial, provider that does not support rename/replace, and recovery after partial copy.
+
+### Transliteration fixtures
+- Latin with combining marks and precomposed diacritics.
+- Cyrillic (including Russian, Ukrainian, Serbian, Bulgarian), Greek.
+- Arabic, Persian, Urdu, Hebrew.
+- Han Chinese, Japanese kana/kanji, Korean Hangul.
+- Thai, Devanagari, Armenian, Georgian.
+- Mixed scripts, digits, punctuation, emoji, variation selectors, combining sequences and unknown/unassigned code points.
+
+### Transliteration assertions
+- Store source and result separately; never change ID3 source values.
+- Keep a deterministic ICU version and ruleset identifier in profile/settings.
+- No silent deletion of non-Latin graphemes; unresolved output produces warning and manual override.
+- Compare generic `Any-Latin; Latin-ASCII` against language-specific rules; do not assume generic transliteration equals preferred name romanization.
+- Preserve punctuation policy explicitly; validate filesystem-safe output and collisions after transliteration.
+- Test deterministic output on the same bundled ICU data across Android API 21, 24, 26, 29 and current API.
