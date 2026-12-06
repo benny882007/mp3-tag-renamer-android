@@ -375,3 +375,14 @@ Android build guide: https://github.com/taglib/taglib/blob/master/INSTALL.md
 - Compare generic `Any-Latin; Latin-ASCII` against language-specific rules; do not assume generic transliteration equals preferred name romanization.
 - Preserve punctuation policy explicitly; validate filesystem-safe output and collisions after transliteration.
 - Test deterministic output on the same bundled ICU data across Android API 21, 24, 26, 29 and current API.
+
+
+### Конкретная базовая transliterator rule для прототипа
+ICU User Guide документирует последовательность `Any-Latin; Latin-ASCII` как способ перевести максимально возможную часть входа в ASCII-range representation. Это наиболее разумный общий preset для режима «на латиницу»:
+- `Any-Latin` переводит письменности в латинскую графику по доступным ICU/CLDR правилам.
+- `Latin-ASCII` приближает диакритические латинские символы и некоторые знаки к ASCII.
+- Эта последовательность не гарантирует, что весь выход станет ASCII: непокрытые символы могут остаться; такие фрагменты должны быть отмечены, а не удалены.
+- Встроенные правила основаны на распространённых стандартах, но не всегда совпадают с привычной языковой романизацией. ICU отдельно описывает стандартные варианты для кириллицы, японского (вариант Hepburn), корейского и Indic; возможны язык-специфичные правила и варианты.
+- Пользовательский выбор языкового профиля должен быть необязательным. Не угадывать язык имени по одному фрагменту и не применять автоматическую «лучшую» романизацию без подтверждения.
+- Не использовать `Any-Remove`, blanket ASCII filtering или regex, удаляющий оставшиеся non-ASCII graphemes.
+Источник: https://unicode-org.github.io/icu/userguide/transforms/general/
