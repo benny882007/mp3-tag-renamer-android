@@ -47,9 +47,9 @@
 - [x] Добавлен Compose entry screen и минимальные модели домена.
 - [x] Добавлен CI workflow для Gradle build и unit tests.
 - [ ] Добавить Gradle Wrapper (в текущей среде wrapper JAR не получен; CI использует pinned Gradle 9.6.0).
-- [ ] Выполнить Gradle sync и сборку; текущая среда не содержит Android SDK.
+- [ ] Выполнить локальный Gradle sync и сборку; текущая среда не содержит Android SDK.
 - [ ] Проверить совместимость Jaudiotagger с Android module.
-- [ ] Проверить реальный запуск GitHub Actions workflow.
+- [~] GitHub Actions был запущен автоматически после обновления docs (run #22, commit 04c5194); job build завершился failure. Причина не установлена: GitHub API вернул BlobNotFound для логов, список шагов пуст. Требуется повторная диагностика в Actions UI/следующем запуске.
 - [ ] Расширить доменную модель для редактирования, write diagnostics и transliteration policy.
 - [ ] Завершить архитектурный аудит перед реализацией функций.
 
@@ -150,3 +150,4 @@
 | 2026-12-06 | Writer audit: Jaudiotagger Kotlin сохраняет Unknown frame body в части сценариев, но writer теряет frame flags/extended header/footer и пропускает не кодируемые кадры; ID3v1 молча заменяет символы на '?'. Mp3agic умеет писать v2.3/v2.4, но upstream неактивен и v2.2 не пишет. Ни один вариант пока не принят. |
 | 2026-12-06 | Transliteration audit: Android ICU Transliterator доступен только с API 29 и его ID/данные зависят от версии Android/устройства; ICU4J — более воспроизводимый кандидат для API 21+, но нужны проверки desugaring, размера и покрытия. |
 | 2026-12-06 | Уточнён аудит mp3agic по исходникам: v2.3/v2.4 frame data, frame flags, extended header/footer сериализуются; это перспективный кандидат для прототипа, но v2.2 не пишет, upstream неактивен, Android/SAF и ID3v1 не проверены. |
+| 2026-12-06 | После обновления ветки обнаружен запуск Android CI #22 для commit 04c5194: build завершился failure. Получить логи через доступный GitHub API не удалось (BlobNotFound); причину не угадывать, этап 2 остаётся частичным. |
