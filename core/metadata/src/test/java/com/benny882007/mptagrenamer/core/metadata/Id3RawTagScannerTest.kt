@@ -41,7 +41,7 @@ class Id3RawTagScannerTest {
             frame34("TIT2", byteArrayOf(0, 67))
         val result = Id3RawTagScanner.scan(tag(4, frames)) as Id3ScanResult.Valid
         assertEquals(listOf("TXXX", "TXXX", "TIT2"), result.layout.frames.map { it.id })
-        assertEquals(listOf(65, 66, 67), result.layout.frames.map { it.payloadSize })
+        assertEquals(listOf(2, 2, 2), result.layout.frames.map { it.payloadSize })
     }
 
     @Test
