@@ -40,4 +40,4 @@ jobs:
           sdkmanager --list_installed
 
       - name: Build and test
-        run: gradle --stacktrace --warning-mode all :app:assembleDebug :core:domain:testDebugUnitTest
+        run: gradle --stacktrace --warning-mode all :app:assembleDebug :core:domain:testDebugUnitTest :core:metadata:testDebugUnitTest
