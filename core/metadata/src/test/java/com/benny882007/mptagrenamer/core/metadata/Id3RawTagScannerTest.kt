@@ -12,7 +12,7 @@ class Id3RawTagScannerTest {
         val result = Id3RawTagScanner.scan(tag) as Id3ScanResult.Valid
         assertEquals(2, result.layout.majorVersion)
         assertEquals("TT2", result.layout.frames.single().id)
-        assertEquals(16, result.layout.frames.single().rawEndOffset)
+        assertEquals(18, result.layout.frames.single().rawEndOffset)
         assertEquals(tag.size, result.layout.audioDataStartOffset)
     }
 
@@ -29,7 +29,7 @@ class Id3RawTagScannerTest {
     fun acceptsZeroPaddingOnlyAtEnd() {
         val result = Id3RawTagScanner.scan(tag(4, frame34("TIT2", byteArrayOf(0, 65)) + byteArrayOf(0, 0, 0)))
         assertTrue(result is Id3ScanResult.Valid)
-        assertEquals(23, (result as Id3ScanResult.Valid).layout.paddingStartOffset)
+        assertEquals(22, (result as Id3ScanResult.Valid).layout.paddingStartOffset)
     }
 
     @Test
