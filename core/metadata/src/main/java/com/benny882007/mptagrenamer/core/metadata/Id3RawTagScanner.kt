@@ -60,11 +60,16 @@ object Id3RawTagScanner {
             }
             val frameId = String(bytes, offset, idLength, Charsets.US_ASCII)
             val sizeOffset = offset + idLength
-            val frameSize = when (major) {
-                2 -> readUnsigned24(bytes, sizeOffset)
+            val frameSizeLong = when (major) {
+                2 -> readUnsigned24(bytes, sizeOffset).toLong()
                 3 -> readUnsigned32(bytes, sizeOffset)
-                else -> readSynchsafe(bytes, sizeOffset)
-            } ?: return Id3ScanResult.Rejected("Invalid frame size for ID3v2.$major")
+                else -> (readSynchsafe(bytes, sizeOffset)
+                    ?: return Id3ScanResult.Rejected("Invalid frame size for ID3v2.$major")).toLong()
+            }
+            if (frameSizeLong > Int.MAX_VALUE) {
+                return Id3ScanResult.Rejected("Frame size exceeds supported in-memory range")
+            }
+            val frameSize = frameSizeLong.toInt()
 
             val flags = if (major == 2) 0 else
                 ((bytes[offset + 8].toInt() and 0xff) shl 8) or
