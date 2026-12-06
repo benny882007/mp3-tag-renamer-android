@@ -246,11 +246,11 @@
 
 
 ## 15. Статус проверки сборки
-- GitHub Actions run #22 (push, commit `04c5194`) завершился со статусом `failure` на job `build`.
-- Попытка получить job logs через GitHub API завершилась `BlobNotFound`; endpoint шагов вернул пустой список.
+- GitHub Actions run #22 (push, commit `04c5194`) завершился со статусом `failure` на job `build`. Повторный запуск failed job завершился тем же результатом.
+- В обоих запусках endpoint шагов вернул пустой список, а получение job logs завершилось `BlobNotFound`.
 - Поэтому причина падения не установлена. Нельзя приписывать её AGP, Gradle, SDK или коду без лога.
 - Локальная сборка также не выполнялась: в доступной среде отсутствуют Android SDK и Gradle Wrapper.
-- Следующий шаг — получить логи в GitHub Actions UI или повторить запуск после проверки конфигурации SDK/Gradle; до этого считать build status failing/unverified, не passing.
+- Следующий шаг — открыть run #22 в GitHub Actions UI и проверить annotations/timing/runner startup; connector API не возвращает содержимое job logs. До этого считать build status failing/unverified, не passing.
 
 
 ### Дополнительные блокирующие замечания по mp3agic (исходники проверены 2026-12-06)
