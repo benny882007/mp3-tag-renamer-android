@@ -143,6 +143,7 @@
 - [ ] Покрыть тестами отсутствие ключей, неверные ключи, сетевые ошибки, отмену согласия и отсутствие автоматической записи тегов.
 
 ## Журнал изменений
+| 2026-12-07 | CI диагностика: runner и JDK работают; устранён запрос удалённого SDK package `tools`. Следующая ошибка — SDK Platform 37 публикуется как `android-37.0`, а не `android-37`; workflow переключён на `platforms;android-37.0` и Build Tools `37.0.0`. Новый запуск ещё не подтверждён: коммиты через GitHub API не создали новый push-run; требуется следующий обычный push/ручной запуск. Сборка и тесты пока не выполнены. |
 | 2026-12-07 | Расширен raw scanner test suite: проверка v2.3 frame size >127 (big-endian), повторяющихся frame IDs с сохранением порядка и допустимой комбинации v2.4 frame flags. Тесты добавлены, но не выполнены: GitHub Actions account-level запуск всё ещё блокируется, локальная среда без Gradle/Android SDK. |
 | 2026-12-07 | После добавления scanner POC и CI diagnostics получен run #56: build failure; job logs снова недоступны (`BlobNotFound`). Никаких причин сбоя не приписывать без логов. Добавлены дополнительные unit cases для reserved flags и неизвестных frame IDs. |
 | 2026-12-07 | Добавлен первый fail-closed ID3 raw scanner POC (v2.2/v2.3/v2.4 простые теги), тесты на границы/порядок/flags/padding; тесты ещё не выполнены. CI расширен metadata unit tests, environment diagnostics и Gradle stacktrace. Последний run #46 failure, logs endpoint BlobNotFound; причина не установлена. |
