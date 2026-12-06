@@ -68,7 +68,7 @@
 - [ ] Расширить доменную модель для редактирования, write diagnostics и transliteration policy.
 - [ ] Завершить архитектурный аудит перед реализацией функций.
 
-**Текущий статус:** каркас создан в отдельной ветке. CI run #78 успешно подтвердил `:app:assembleDebug`, `:core:domain:testDebugUnitTest` и `:core:metadata:testDebugUnitTest`; run #75 также подтвердил явную установку Android SDK 37.1 и Gradle 9.6.0. Actions обновлены на Node 24 и закреплены SHA; path filters и concurrency восстановлены. В run #78 остались предупреждения `sdkmanager` deprecated (в том числе из `setup-android`) и не-strip-нутой `libandroidx.graphics.path.so`; сборка успешна. minSdk 24 — текущая техническая база; поддержка API 21–23 остаётся открытым продуктовом решением. Этап 2 частично выполнен.
+**Текущий статус:** каркас создан в отдельной ветке. CI run #82 успешно проверил исправленный ID3v1 parser test и сборку; run #78 ранее подтвердил `:app:assembleDebug`, `:core:domain:testDebugUnitTest` и `:core:metadata:testDebugUnitTest`. Actions обновлены на Node 24 и закреплены SHA; path filters и concurrency восстановлены. В run #78 остались предупреждения `sdkmanager` deprecated (в том числе из `setup-android`) и не-strip-нутой `libandroidx.graphics.path.so`; сборка успешна. minSdk 24 — текущая техническая база; поддержка API 21–23 остаётся открытым продуктовом решением. Этап 2 частично выполнен.
 
 ## Этап 3. Сканирование и чтение тегов
 - [~] Начат отдельный read-only ID3v2 text decoder POC; 14 тестов проходят в CI run #78. Это ещё не полноценный reader.
@@ -76,7 +76,10 @@
 - [ ] Выбор файлов и папок через SAF.
 - [ ] Сохранение persistable URI permissions.
 - [ ] Рекурсивное сканирование.
-- [~] Добавлен фиксированный ID3v1 trailer parser POC: проверка сигнатуры/размера, ID3v1.0/1.1 comment/track, явная кодировка и сырой unsigned genre index. 9 тестов добавлены; CI ожидается. Пока не подключён к файловому reader и не разрешает жанры по таблице.
+- [~] Добавлен фиксированный ID3v1 trailer parser POC: проверка сигнатуры/размера, ID3v1.0/1.1 comment/track, явная кодировка и сырой unsigned genre index. Все 9 parser tests и сборка прошли в CI run #82 (commit `9e50161`). Parser пока не подключён к файловому reader и не разрешает жанры по таблице.
+- [ ] Определить общий read-only контракт random-access byte source (размер + чтение диапазона) между storage и metadata без зависимости metadata от Android `Uri`.
+- [ ] Реализовать SAF-backed range reader в storage с проверкой seekability, short reads и ошибок доступа.
+- [ ] Реализовать поиск ID3v1 trailer с учётом допустимых завершающих структур (APEv2/Lyrics3); не считать последние 128 байт безусловным trailer.
 - [ ] Чтение ID3v1/ID3v2.
 - [ ] Legacy charset selector для ID3v1 (пер-файл override + default в профиле; каталог доступных кодировок уже подготовлен).
 - [~] Добавлен изолированный строгий decoder текстовых payload с валидацией encoding byte и некорректных последовательностей; интеграция с reader/frame scanner ещё не начата.
@@ -148,6 +151,9 @@
 - [ ] Покрыть тестами отсутствие ключей, неверные ключи, сетевые ошибки, отмену согласия и отсутствие автоматической записи тегов.
 
 ## Журнал изменений
+| Дата | Изменение |
+|---|---|
+| 2026-12-07 | CI run #82 успешно завершил сборку и тесты после исправления проверки ID3v1.0 comment padding. Run #81 отменён при конкурирующем запуске и не используется как подтверждение. Архитектурная проверка подтвердила, что `Mp3MetadataReader` пока интерфейс, а `DocumentRepository` не предоставляет чтение; перед реализацией reader добавлены задачи на random-access byte source, SAF range reader и корректный поиск ID3v1 trailer с учётом APEv2/Lyrics3. |
 | 2026-12-07 | `Id3TextFrameDecoder` POC расширен до 14 тестов: дополнительно проверены запрещённый BOM для UTF-16BE и смена byte order в одном кадре. CI run #78 успешен: сборка, domain tests и metadata tests проходят. Decoder пока не подключён к основному reader. |
 | 2026-12-07 | CI run #80 успешно проверил ID3v1 decoder POC и 8 тестов. Каталог расширен: `preferred()` сохраняет короткий список распространённых charset в стабильном порядке, `available()` добавляет весь набор из `Charset.availableCharsets()`; добавлены тесты полноты и отсутствия дублей. Это не гарантирует идентичный список на Android runtime — требуется device-level проверка. |
 | 2026-12-07 | По уточнению о старых MP3 добавлен `Id3v1TextDecoder` и динамический каталог legacy charset. Первоначальные 8 тестов покрывают Windows-1251/CP1251, Windows-1254/CP1254, ISO-8859-1, padding и неизвестную кодировку. Это POC уровня отдельного поля; полный ID3v1 parser и selector UI ещё не готовы. В требования добавлен отдельный compatibility mode для ID3v2 encoding byte 0, который остаётся выключенным по умолчанию. |
@@ -158,8 +164,6 @@
 | 2026-12-07 | Исправлен `Id3RawTagScanner.scan`: короткий файл без сигнатуры `ID3` теперь возвращает `NotPresent`, а короткий файл с сигнатурой — `Rejected`. В CI run #64 все 13 metadata unit tests прошли. |
 | 2026-12-07 | После добавления scanner POC и CI diagnostics получен run #56: build failure; job logs снова недоступны (`BlobNotFound`). Никаких причин сбоя не приписывать без логов. Добавлены дополнительные unit cases для reserved flags и неизвестных frame IDs. |
 | 2026-12-07 | Добавлен первый fail-closed ID3 raw scanner POC (v2.2/v2.3/v2.4 простые теги), тесты на границы/порядок/flags/padding; тесты ещё не выполнены. CI расширен metadata unit tests, environment diagnostics и Gradle stacktrace. Последний run #46 failure, logs endpoint BlobNotFound; причина не установлена. |
-| Дата | Изменение |
-|---|---|
 | 2026-12-06 | Репозиторий создан и проверен: private, права admin/push. |
 | 2026-12-06 | Добавлена проектная документация: README, требования, техническое исследование, ADR-0001. |
 | 2026-12-06 | Ветка feature/android-skeleton создана от main. |
