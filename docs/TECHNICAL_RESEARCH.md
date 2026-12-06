@@ -328,3 +328,11 @@ Android build guide: https://github.com/taglib/taglib/blob/master/INSTALL.md
 - https://github.com/taglib/taglib/blob/master/taglib/mpeg/id3v2/id3v2frame.cpp
 - https://github.com/taglib/taglib/blob/master/taglib/mpeg/id3v2/frames/unknownframe.cpp
 - https://github.com/taglib/taglib/blob/master/INSTALL.md
+
+
+### Лицензия ICU4J
+Исходный репозиторий ICU использует Unicode License V3 (SPDX `Unicode-3.0`); в дистрибутив также включены сторонние notices/data license terms. Перед включением ICU4J в APK необходимо:
+- добавить полный актуальный ICU LICENSE/third-party notices в каталог лицензий приложения;
+- проверить, какие встроенные ICU data files и third-party notices попадают в выбранный artifact;
+- не удалять notices при R8/minification и при сборке split APK.
+Источник: https://github.com/unicode-org/icu/blob/main/LICENSE
