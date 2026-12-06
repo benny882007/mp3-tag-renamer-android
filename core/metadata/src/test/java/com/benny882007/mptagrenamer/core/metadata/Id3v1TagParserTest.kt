@@ -41,11 +41,12 @@ class Id3v1TagParserTest {
     @Test
     fun zeroTrackSeparatorWithoutTrackDoesNotClaimId3v11() {
         val bytes = tagBytes()
+        for (index in 97 until 125) bytes[index] = 'C'.code.toByte()
         bytes[125] = 0
         bytes[126] = 0
         val parsed = Id3v1TagParser.parse(bytes) as Id3v1TagParseResult.Parsed
         assertEquals(null, parsed.tag.track)
-        assertEquals(30, (parsed.tag.comment as Id3v1TextDecodeResult.Decoded).value.length)
+        assertEquals("C".repeat(28), (parsed.tag.comment as Id3v1TextDecodeResult.Decoded).value)
     }
 
     @Test
