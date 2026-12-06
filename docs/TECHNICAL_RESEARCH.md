@@ -284,3 +284,47 @@ Android предоставляет отдельную NIO-спецификаци
 - https://unicode-org.github.io/icu/download/79.html
 - https://developer.android.com/guide/topics/resources/internationalization
 - https://developer.android.com/reference/android/icu/text/Transliterator
+
+
+## 16. Сравнение TagLib как дополнительного writer-кандидата
+
+Проект: https://github.com/taglib/taglib
+Официальная документация: https://taglib.org/api/
+Android build guide: https://github.com/taglib/taglib/blob/master/INSTALL.md
+
+Положительные стороны:
+- Активный C++ проект с релизом TagLib 2.2.1 от 2026-03-07.
+- Официальная инструкция содержит сборку для Android через NDK/vcpkg и запуск unit tests на устройстве.
+- Есть ID3v2::UnknownFrame, который сохраняет неизвестное содержимое кадра и возвращает его при renderFields().
+- Поддерживает Unicode, ID3v1 и ID3v2; C++ API можно связать с Kotlin через JNI или C binding.
+- Поддерживаемые форматы можно конфигурировать, чтобы уменьшить native binary size.
+
+Блокирующие замечания по проверенному исходнику:
+1. `ID3v2::Frame::Header::render()` формирует два байта frame flags как нулевые. Известные и неизвестные исходные flags не сохраняются при перезаписи.
+2. `ID3v2::Tag::render()` содержит TODO по сериализации extended header; текущая реализация не сохраняет его как полноценную структуру.
+3. Tag render пропускает кадры с tag-alter-preservation flag, а кадры с frame ID длиной не 4 байта отбрасывает. Это означает потерю части неизвестных кадров и невозможность сохранить ID3v2.2 frame IDs при записи.
+4. UnknownFrame сохраняет payload, но не делает round-trip безопасным, если header flags теряются.
+5. Интеграция Android требует CMake/NDK, ABI сборок, native библиотек, JNI/C binding и отдельной диагностики ошибок. Это существенно сложнее чистого Kotlin/Java решения.
+
+**Вывод:** TagLib лучше подходит для чтения/извлечения неизвестных payload и как reference implementation, но его стандартный render path также не удовлетворяет строгому требованию сохранения всех неизвестных данных. Не принимать его writer без патча и специализированного тестового набора.
+
+### Сводное решение по writer
+На данный момент:
+- Jaudiotagger Kotlin — writer не проходит из-за потери flags/структур и silent frame skip.
+- mp3agic — writer не проходит из-за silent parser break, изменения порядка frame groups, потери reserved flags и lossy ID3v1.
+- TagLib — writer не проходит из-за нулевых frame flags, отсутствия extended-header rendering и отбрасывания некоторых кадров.
+
+Наиболее рациональное направление для прототипа — **ограниченный raw-preserving ID3 writer**, который:
+1. читает исходный tag header и весь набор frame records как сырые байтовые диапазоны;
+2. строго валидирует размеры/границы/версии/флаги; любой неполный или некорректный разбор отменяет операцию;
+3. меняет только поддерживаемые текстовые frames (и только известные поля), остальные frame records копирует побайтно и в исходной последовательности;
+4. сохраняет неизвестные/бинарные payload и flags без декодирования;
+5. явно обрабатывает tag-level/per-frame unsynchronisation, extended headers, footer, padding и CRC; если структура не поддержана или требует пересчёта, операция блокируется, а не упрощается;
+6. ID3v1 writer использует CharsetEncoder с CodingErrorAction.REPORT, проверяет байтовую длину каждого поля и не делает replacement/truncation;
+7. пишет только в staging-копию, затем повторно разбирает, сравнивает raw frames и SHA-256 MPEG frame region, и лишь после успешной проверки передаёт результат в SAF.
+Это не означает, что собственный writer уже выбран окончательно: перед реализацией нужно сделать proof-of-concept на нескольких реальных файлах и оценить полноту ID3v2.2/2.3/2.4.
+Источники:
+- https://github.com/taglib/taglib/blob/master/taglib/mpeg/id3v2/id3v2tag.cpp
+- https://github.com/taglib/taglib/blob/master/taglib/mpeg/id3v2/id3v2frame.cpp
+- https://github.com/taglib/taglib/blob/master/taglib/mpeg/id3v2/frames/unknownframe.cpp
+- https://github.com/taglib/taglib/blob/master/INSTALL.md
