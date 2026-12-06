@@ -33,6 +33,7 @@
 - [~] Уточнено: пакет android.icu доступен с API 24, класс Transliterator — с API 29; platform ICU зависит от версии устройства. ICU4J 79.1 официально заявляет работу с Android API 21+ при возможном library desugaring; проект пока не настроен и не протестирован.
 - [ ] Проверить ICU4J 79.1 с Java 11+ и core-library desugaring на minSdk 21; подтвердить compile/runtime compatibility.
 - [ ] Измерить APK size до/после R8 и проверить сохранение необходимых ICU transliteration data.
+- [~] Зафиксирован кандидат общего preset: ICU `Any-Latin; Latin-ASCII`; он преобразует максимально возможную часть текста, но не гарантирует чистый ASCII и не всегда совпадает с привычной языковой романизацией.
 - [ ] Проверить офлайн-транслитераторы, покрытие письменностей, языковые варианты, неоднозначности и пользовательские исключения на тестовой матрице.
 - [ ] Сравнить объём собственного raw-preserving writer proof-of-concept с вариантом patch/fork одной из библиотек.
 - [ ] Прототипировать raw frame scanner/serializer для v2.2/v2.3/v2.4: bounds, flags, порядок, unknown payload, unsync, extended header/footer/CRC.
@@ -148,3 +149,4 @@
 | 2026-12-06 | Проверен TagLib 2.2.1: есть Android NDK build guide и UnknownFrame, но render обнуляет frame flags, пропускает extended header, отбрасывает не 4-символьные IDs и frames с tag-alter-preservation. Все три writer-кандидата пока не проходят строгие требования. Добавлен план raw-preserving writer proof-of-concept. |
 | 2026-12-06 | Добавлена обязательная тестовая матрица writer/transliteration: ID3v2.2/2.3/2.4, malformed/unknown frames, flags, unsync/CRC/footer, SHA-256 аудиорегиона, SAF partial failures и набор письменностей. |
 | 2026-12-06 | Повторно запущен Android CI run #22; job build снова failure. Логи и шаги недоступны через API (BlobNotFound/empty steps), поэтому причина не определена и сборка не считается подтверждённой. |
+| 2026-12-06 | Для прототипа зафиксирован базовый ICU preset Any-Latin; Latin-ASCII. Добавлено требование не удалять остаточные non-ASCII символы и не путать общий script transliteration с языковой романизацией. |
