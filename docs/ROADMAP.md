@@ -40,6 +40,7 @@
 - [ ] Проверить, может ли TagLib использоваться только как reader/reference parser без его writer.
 - [ ] Проверить ID3v1 byte-exact representability и длину до writer; запретить автоматическое replacement/truncation.
 - [ ] Сверить SHA-256 MPEG frame region до/после на наборе реальных тестовых MP3.
+- [ ] Реализовать минимальную ID3 fixture matrix и transliteration matrix из раздела 17 TECHNICAL_RESEARCH.md.
 - [ ] Проверить интеграцию библиотек на Android и реальных SAF URI.
 - [x] Исследовать базовые условия MusicBrainz API: GET без API key, обязательный User-Agent, лимит 1 запрос/с.
 - [x] Проверить AcoustID: ключ приложения обязателен; с 2027-01-01 для lookup потребуется пользовательский ключ; только non-commercial без соглашения.
@@ -145,3 +146,4 @@
 | 2026-12-06 | Углублён аудит mp3agic: обнаружены silent parser break, сортировка frame IDs вместо сохранения исходного порядка, потеря reserved flags и lossy ID3v1 writer. Уточнён путь NIO desugaring для minSdk 21; mp3agic не признан безопасным без внешнего raw validator. |
 | 2026-12-06 | Уточнена ICU-совместимость: android.icu package API 24, Transliterator API 29; ICU4J 79.1 официально поддерживает Java 11+ и заявляет Android API 21+ при возможном desugaring. Добавлены проверки APK size/R8 и тесты на minSdk. |
 | 2026-12-06 | Проверен TagLib 2.2.1: есть Android NDK build guide и UnknownFrame, но render обнуляет frame flags, пропускает extended header, отбрасывает не 4-символьные IDs и frames с tag-alter-preservation. Все три writer-кандидата пока не проходят строгие требования. Добавлен план raw-preserving writer proof-of-concept. |
+| 2026-12-06 | Добавлена обязательная тестовая матрица writer/transliteration: ID3v2.2/2.3/2.4, malformed/unknown frames, flags, unsync/CRC/footer, SHA-256 аудиорегиона, SAF partial failures и набор письменностей. |
