@@ -37,7 +37,6 @@ on:
       - ".github/workflows/android.yml"
   workflow_dispatch:
 
-# A newer commit on the same ref replaces an obsolete queued/in-progress run.
 concurrency:
   group: android-ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -65,14 +64,12 @@ jobs:
           packages: platform-tools
 
       - name: Install Android platform
-        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+        run: sdkmanager "platforms;android-37.1" "build-tools;37.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.6.0"
 
-      # Keep the existing focused unit-test scope; assembleDebug also compiles
-      # the app and its Android library dependencies.
       - name: Build and test
         run: gradle --stacktrace :app:assembleDebug :core:domain:testDebugUnitTest :core:metadata:testDebugUnitTest
