@@ -92,3 +92,5 @@
 - На текущем этапе ни Jaudiotagger Kotlin, ни mp3agic, ни TagLib не проходят строгий критерий отсутствия потерь без внешнего raw validation/патчей.
 - Следующий прототип должен сравнить patch/fork существующей библиотеки с ограниченным raw-preserving writer. Последний должен копировать неизменяемые frames byte-for-byte в исходной последовательности, менять только разрешённые text frames и fail-closed блокировать неизвестные структуры, которые требуют неподдержанной трансформации.
 - Перед заменой оригинала обязательны повторный raw parse, сравнение unknown frames, frame flags/order и SHA-256 MPEG frame region.
+
+- Базовый ICU transliteration preset для proof-of-concept: `Any-Latin; Latin-ASCII`. Он используется как общий script-to-Latin/ASCII approximation, а не как гарантия языково-правильной романизации. Остаточные non-ASCII graphemes сохраняются и маркируются для ручной проверки; удаление запрещено.
