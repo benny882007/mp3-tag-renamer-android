@@ -48,7 +48,7 @@
 - [x] Проверить Cover Art Archive API как источник обложек по MusicBrainz Release MBID.
 - [ ] Проверить лицензии, атрибуцию и актуальные условия вторичных каталогов перед их включением.
 - [ ] Проверить SD-карту и типовые провайдеры.
-- [ ] Окончательно утвердить библиотеки и minSdk.
+- [~] Для текущего Compose BOM 2026.12.00 установлено фактическое ограничение Material3 Ripple: minSdk 24. Это временная техническая база каркаса, а не окончательное продуктовое решение; до релиза отдельно оценить необходимость поддержки API 21–23 и возможность отката Compose без потери требуемых функций.
 
 **Статус этапа 1:** чтение ID3/SAF исследовано. Все три writer-кандидата (Jaudiotagger Kotlin, mp3agic, TagLib) имеют блокирующие риски. Первый структурный raw scanner POC добавлен; его 13 unit tests прошли в CI run #64, однако serializer, streaming/SAF I/O, MPEG region и round-trip не реализованы. ICU4J 79.1 — кандидат на прототип, но совместимость и размер не проверены. Выбор библиотек и тестовая матрица ещё не завершены. Этап частично завершён.
 
@@ -62,11 +62,11 @@
 - [ ] Добавить Gradle Wrapper (в текущей среде wrapper JAR не получен; CI использует pinned Gradle 9.6.0).
 - [ ] Выполнить локальный Gradle sync и сборку; текущая среда не содержит Android SDK.
 - [ ] Проверить совместимость Jaudiotagger с Android module.
-- [~] CI runner, JDK 17, Android SDK Platform и Gradle 9.6.0 настраиваются успешно. В run #64 оба unit-test tasks (`core:domain`, `core:metadata`) завершились успешно, но `:app:checkDebugAarMetadata` остановил сборку: Compose 1.13.1 требует Android API 37.1, а проект использовал 37.0. В `app/build.gradle.kts` выставлены `compileSdk = 37` + `compileSdkMinor = 1`, workflow устанавливает `platforms;android-37.1`; run #65 проверяет исправление.
+- [~] CI runner, JDK 17, Android SDK Platform 37.1 и Gradle 9.6.0 настраиваются успешно. Run #64 подтвердил оба unit-test tasks (`core:domain`, `core:metadata`), но остановился на требовании API 37.1. Run #65 подтвердил устранение этой ошибки, затем выявил, что `androidx.compose.material3:material3-ripple:1.5.0` требует minSdk 24 при проектном minSdk 21. `app/build.gradle.kts` обновлён до minSdk 24; требуется новый CI прогон. Это техническая совместимость текущего Compose BOM, окончательное решение о поддержке API 21–23 остаётся открытым.
 - [ ] Расширить доменную модель для редактирования, write diagnostics и transliteration policy.
 - [ ] Завершить архитектурный аудит перед реализацией функций.
 
-**Текущий статус:** каркас создан в отдельной ветке. Unit tests подтверждены, но `assembleDebug` пока не прошёл из-за несовпадения minor API уровня; конфигурация обновлена и ожидает проверки в run #65. Этап 2 частично выполнен.
+**Текущий статус:** каркас создан в отдельной ветке. Unit tests подтверждены. API 37.1 настроен, а minSdk повышен до 24 по требованию Material3 Ripple; сборка ожидает повторной проверки CI. Этап 2 частично выполнен.
 
 ## Этап 3. Сканирование и чтение тегов
 - [ ] Выбор файлов и папок через SAF.
@@ -143,7 +143,7 @@
 - [ ] Покрыть тестами отсутствие ключей, неверные ключи, сетевые ошибки, отмену согласия и отсутствие автоматической записи тегов.
 
 ## Журнал изменений
-| 2026-12-07 | CI run #64: Android SDK 37.0 и Gradle установились; `core:domain:testDebugUnitTest` и `core:metadata:testDebugUnitTest` прошли. Сборка приложения остановлена на AAR metadata: Compose 1.13.1 требует API 37.1. Обновлены `compileSdkMinor = 1` и SDK platform `android-37.1`; run #65 проверяет исправление. |
+| 2026-12-07 | CI run #65: установка Android SDK 37.1 и Gradle прошла успешно; сборка дошла до manifest merger. Выявлено реальное требование `material3-ripple:1.5.0` — minSdk 24. `app/build.gradle.kts` обновлён с minSdk 21 до 24; это временная техническая совместимость, решение о поддержке API 21–23 отложено до отдельной оценки. Требуется повторный CI. |\n| 2026-12-07 | CI run #64: Android SDK 37.0 и Gradle установились; `core:domain:testDebugUnitTest` и `core:metadata:testDebugUnitTest` прошли. Сборка приложения остановлена на AAR metadata: Compose 1.13.1 требует API 37.1. Обновлены `compileSdkMinor = 1` и SDK platform `android-37.1`; run #65 проверял исправление. |
 | 2026-12-07 | Исправлен `Id3RawTagScanner.scan`: короткий файл без сигнатуры `ID3` теперь возвращает `NotPresent`, а короткий файл с сигнатурой — `Rejected`. В CI run #64 все 13 metadata unit tests прошли. |
 | 2026-12-07 | После добавления scanner POC и CI diagnostics получен run #56: build failure; job logs снова недоступны (`BlobNotFound`). Никаких причин сбоя не приписывать без логов. Добавлены дополнительные unit cases для reserved flags и неизвестных frame IDs. |
 | 2026-12-07 | Добавлен первый fail-closed ID3 raw scanner POC (v2.2/v2.3/v2.4 простые теги), тесты на границы/порядок/flags/padding; тесты ещё не выполнены. CI расширен metadata unit tests, environment diagnostics и Gradle stacktrace. Последний run #46 failure, logs endpoint BlobNotFound; причина не установлена. |
