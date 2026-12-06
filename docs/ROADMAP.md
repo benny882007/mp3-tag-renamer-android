@@ -1,6 +1,6 @@
 # Дорожная карта — MP3 Tag Renamer for Android
 
-Последнее обновление: 2026-12-06
+Последнее обновление: 2026-12-07
 
 ## Статусы
 - [x] выполнено и проверено
@@ -143,6 +143,7 @@
 - [ ] Покрыть тестами отсутствие ключей, неверные ключи, сетевые ошибки, отмену согласия и отсутствие автоматической записи тегов.
 
 ## Журнал изменений
+| 2026-12-07 | Расширен raw scanner test suite: проверка v2.3 frame size >127 (big-endian), повторяющихся frame IDs с сохранением порядка и допустимой комбинации v2.4 frame flags. Тесты добавлены, но не выполнены: GitHub Actions account-level запуск всё ещё блокируется, локальная среда без Gradle/Android SDK. |
 | 2026-12-07 | После добавления scanner POC и CI diagnostics получен run #56: build failure; job logs снова недоступны (`BlobNotFound`). Никаких причин сбоя не приписывать без логов. Добавлены дополнительные unit cases для reserved flags и неизвестных frame IDs. |
 | 2026-12-07 | Добавлен первый fail-closed ID3 raw scanner POC (v2.2/v2.3/v2.4 простые теги), тесты на границы/порядок/flags/padding; тесты ещё не выполнены. CI расширен metadata unit tests, environment diagnostics и Gradle stacktrace. Последний run #46 failure, logs endpoint BlobNotFound; причина не установлена. |
 | Дата | Изменение |
