@@ -93,7 +93,7 @@ object Id3v1TrailerLocator {
 
         var cursor = itemsStart
         repeat(itemCount.toInt()) {
-            if (cursor > footerOffset - 11L) return@repeat
+            if (cursor > footerOffset - 11L) return null
             val itemHeader = source.read(cursor, 8)
             val valueSize = u32(itemHeader, 0)
             val itemFlags = u32(itemHeader, 4)
