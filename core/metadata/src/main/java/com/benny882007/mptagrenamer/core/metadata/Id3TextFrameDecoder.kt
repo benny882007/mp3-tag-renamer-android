@@ -72,7 +72,7 @@ object Id3TextFrameDecoder {
     ): Id3TextDecodeResult {
         val segments = try {
             splitUtf16Strings(data)
-        } catch (error: CharacterCodingException) {
+        } catch (error: TextDecodingException) {
             return Id3TextDecodeResult.InvalidSequence(error.message ?: "Malformed UTF-16 text")
         }
         val charset = if (bigEndian) StandardCharsets.UTF_16BE else StandardCharsets.UTF_16LE
@@ -86,11 +86,11 @@ object Id3TextFrameDecoder {
 
             if (hasBigEndianBom || hasLittleEndianBom) {
                 if (hasBigEndianBom != bigEndian) {
-                    throw CharacterCodingException("UTF-16 BOM changes byte order within one frame")
+                    throw TextDecodingException("UTF-16 BOM changes byte order within one frame")
                 }
                 segment = segment.copyOfRange(2, segment.size)
             } else if (bomRequired && original === segments.firstOrNull()) {
-                throw CharacterCodingException("UTF-16 text is missing its BOM")
+                throw TextDecodingException("UTF-16 text is missing its BOM")
             }
 
             decodeStrict(segment, charset)
@@ -114,7 +114,7 @@ object Id3TextFrameDecoder {
 
     private fun splitUtf16Strings(data: ByteArray): List<ByteArray> {
         if (data.size % 2 != 0) {
-            throw CharacterCodingException("UTF-16 text has an odd number of bytes")
+            throw TextDecodingException("UTF-16 text has an odd number of bytes")
         }
         val result = mutableListOf<ByteArray>()
         var start = 0
@@ -140,7 +140,7 @@ object Id3TextFrameDecoder {
     ): Id3TextDecodeResult {
         return try {
             Id3TextDecodeResult.Decoded(segments.map(decode))
-        } catch (error: CharacterCodingException) {
+        } catch (error: TextDecodingException) {
             Id3TextDecodeResult.InvalidSequence(error.message ?: "Malformed encoded text")
         }
     }
@@ -152,10 +152,17 @@ object Id3TextFrameDecoder {
         val decoder = charset.newDecoder()
             .onMalformedInput(CodingErrorAction.REPORT)
             .onUnmappableCharacter(CodingErrorAction.REPORT)
-        return decoder.decode(ByteBuffer.wrap(bytes)).toString()
+        return try {
+            decoder.decode(ByteBuffer.wrap(bytes)).toString()
+        } catch (error: java.nio.charset.CharacterCodingException) {
+            throw TextDecodingException(error.message ?: "Malformed encoded text", error)
+        }
     }
 
-    private class CharacterCodingException(message: String) : Exception(message)
+    private class TextDecodingException(
+        message: String,
+        cause: Throwable? = null
+    ) : Exception(message, cause)
 
     private const val ENCODING_ISO_8859_1 = 0
     private const val ENCODING_UTF16_BOM = 1
