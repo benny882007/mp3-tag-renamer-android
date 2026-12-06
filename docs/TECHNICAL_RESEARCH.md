@@ -389,3 +389,30 @@ ICU User Guide документирует последовательность `
 - Пользовательский выбор языкового профиля должен быть необязательным. Не угадывать язык имени по одному фрагменту и не применять автоматическую «лучшую» романизацию без подтверждения.
 - Не использовать `Any-Remove`, blanket ASCII filtering или regex, удаляющий оставшиеся non-ASCII graphemes.
 Источник: https://unicode-org.github.io/icu/userguide/transforms/general/
+
+
+## 18. Первый raw ID3 scanner proof-of-concept
+
+В `core:metadata` добавлен экспериментальный `Id3RawTagScanner` и unit-test набор. Это только структурный scanner ведущего ID3v2-тега, не полноценный parser, decoder или writer.
+
+### Что прототип проверяет
+- ID3v2.2, v2.3 и v2.4 заголовки и synchsafe tag size.
+- Границы каждого frame header/payload без выхода за tag boundary.
+- ID длиной 3 символа для v2.2 и 4 символа для v2.3/v2.4.
+- Размеры кадров: 24-bit для v2.2, big-endian 32-bit для v2.3, synchsafe для v2.4.
+- Зарезервированные биты frame flags для v2.3/v2.4.
+- Сохранение исходного порядка frame records и точных offsets; payload не декодируется.
+- Padding допускается только как непрерывная нулевая область в конце tag.
+
+### Намеренно отклоняемые случаи
+- Любые tag-level flags, включая unsynchronisation, extended header, experimental indicator и footer.
+- Некорректные ID, зарезервированные frame flag bits, truncated headers и выход размеров за границы.
+- Любые ненулевые байты после начала padding.
+
+### Ограничения и статус
+- Scanner пока работает с уже доступным ByteArray; нет потокового/SAF I/O и ограничения памяти для больших файлов.
+- Не проверяет семантику compression/encryption/grouping/DLI и не декодирует текстовые кадры.
+- Не сканирует MPEG frame region, ID3v1, APE/Lyrics3 и trailing custom blocks.
+- Не формирует новый tag и не доказывает сохранность аудиопотока.
+- Unit tests добавлены, но пока не выполнены: Android CI ранее не предоставлял job logs, а локальная среда не содержит Gradle/Android SDK. Не считать POC прошедшим тесты до успешного CI run.
+
