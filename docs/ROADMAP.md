@@ -10,7 +10,7 @@
 ## Этап 0. Инициация
 - [x] Цель, базовые технологии и roadmap зафиксированы.
 - [x] Проверен GitHub-аккаунт benny882007 и права admin/push.
-- [x] Создан приватный репозиторий.
+- [x] Создан репозиторий; текущая видимость — public.
 - [x] README, требования, техническое исследование и ADR опубликованы.
 - [x] Документация проверена повторным чтением из GitHub.
 
@@ -36,7 +36,7 @@
 - [~] Зафиксирован кандидат общего preset: ICU `Any-Latin; Latin-ASCII`; он преобразует максимально возможную часть текста, но не гарантирует чистый ASCII и не всегда совпадает с привычной языковой романизацией.
 - [ ] Проверить офлайн-транслитераторы, покрытие письменностей, языковые варианты, неоднозначности и пользовательские исключения на тестовой матрице.
 - [ ] Сравнить объём собственного raw-preserving writer proof-of-concept с вариантом patch/fork одной из библиотек.
-- [~] Добавлен первый fail-closed raw frame scanner POC для простых ID3v2.2/v2.3/v2.4 tags: frame bounds, IDs, sizes, reserved flags, исходный порядок и padding. Он намеренно отклоняет любые tag-level flags; serializer, streaming/SAF I/O, MPEG region и round-trip пока отсутствуют. Unit tests добавлены, но не выполнены.
+- [~] Добавлен первый fail-closed raw frame scanner POC для простых ID3v2.2/v2.3/v2.4 tags: frame bounds, IDs, sizes, reserved flags, исходный порядок и padding. Он намеренно отклоняет любые tag-level flags; serializer, streaming/SAF I/O, MPEG region и round-trip пока отсутствуют. 13 unit tests прошли в CI run #64; это подтверждает текущие тестовые сценарии, но не полноту формата.
 - [ ] Добавить fail-closed обработку malformed/unsupported structures и запретить commit staging при любом несовпадении.
 - [ ] Проверить, может ли TagLib использоваться только как reader/reference parser без его writer.
 - [ ] Проверить ID3v1 byte-exact representability и длину до writer; запретить автоматическое replacement/truncation.
@@ -50,7 +50,7 @@
 - [ ] Проверить SD-карту и типовые провайдеры.
 - [ ] Окончательно утвердить библиотеки и minSdk.
 
-**Статус этапа 1:** чтение ID3/SAF исследовано. Все три writer-кандидата (Jaudiotagger Kotlin, mp3agic, TagLib) имеют блокирующие риски. Добавлен первый структурный raw scanner POC, но serializer и тесты ещё не подтверждены. ICU4J 79.1 — кандидат на прототип, но совместимость и размер не проверены. Выбор библиотек и тестовая матрица ещё не завершены. Этап частично завершён.
+**Статус этапа 1:** чтение ID3/SAF исследовано. Все три writer-кандидата (Jaudiotagger Kotlin, mp3agic, TagLib) имеют блокирующие риски. Первый структурный raw scanner POC добавлен; его 13 unit tests прошли в CI run #64, однако serializer, streaming/SAF I/O, MPEG region и round-trip не реализованы. ICU4J 79.1 — кандидат на прототип, но совместимость и размер не проверены. Выбор библиотек и тестовая матрица ещё не завершены. Этап частично завершён.
 
 ## Этап 2. Архитектура и Android-каркас
 - [x] Выбрана ветка разработки `feature/android-skeleton`; main не изменяется.
@@ -62,11 +62,11 @@
 - [ ] Добавить Gradle Wrapper (в текущей среде wrapper JAR не получен; CI использует pinned Gradle 9.6.0).
 - [ ] Выполнить локальный Gradle sync и сборку; текущая среда не содержит Android SDK.
 - [ ] Проверить совместимость Jaudiotagger с Android module.
-- [~] GitHub Actions runs #22, #46 и #56 завершились failure; API возвращает job summary, но скачивание логов завершается `BlobNotFound`. Причина не установлена. CI теперь печатает build environment/SDK и stacktrace, а также запускает metadata unit tests; проверка причины ожидает доступных логов в Actions UI.
+- [~] CI runner, JDK 17, Android SDK Platform и Gradle 9.6.0 настраиваются успешно. В run #64 оба unit-test tasks (`core:domain`, `core:metadata`) завершились успешно, но `:app:checkDebugAarMetadata` остановил сборку: Compose 1.13.1 требует Android API 37.1, а проект использовал 37.0. В `app/build.gradle.kts` выставлены `compileSdk = 37` + `compileSdkMinor = 1`, workflow устанавливает `platforms;android-37.1`; run #65 проверяет исправление.
 - [ ] Расширить доменную модель для редактирования, write diagnostics и transliteration policy.
 - [ ] Завершить архитектурный аудит перед реализацией функций.
 
-**Текущий статус:** каркас создан в отдельной ветке, но сборка ещё не подтверждена. Этап 2 частично выполнен.
+**Текущий статус:** каркас создан в отдельной ветке. Unit tests подтверждены, но `assembleDebug` пока не прошёл из-за несовпадения minor API уровня; конфигурация обновлена и ожидает проверки в run #65. Этап 2 частично выполнен.
 
 ## Этап 3. Сканирование и чтение тегов
 - [ ] Выбор файлов и папок через SAF.
@@ -143,8 +143,8 @@
 - [ ] Покрыть тестами отсутствие ключей, неверные ключи, сетевые ошибки, отмену согласия и отсутствие автоматической записи тегов.
 
 ## Журнал изменений
-| 2026-12-07 | CI диагностика: runner и JDK работают; устранён запрос удалённого SDK package `tools`. Следующая ошибка — SDK Platform 37 публикуется как `android-37.0`, а не `android-37`; workflow переключён на `platforms;android-37.0` и Build Tools `37.0.0`. Новый запуск ещё не подтверждён: коммиты через GitHub API не создали новый push-run; требуется следующий обычный push/ручной запуск. Сборка и тесты пока не выполнены. |
-| 2026-12-07 | Расширен raw scanner test suite: проверка v2.3 frame size >127 (big-endian), повторяющихся frame IDs с сохранением порядка и допустимой комбинации v2.4 frame flags. Тесты добавлены, но не выполнены: GitHub Actions account-level запуск всё ещё блокируется, локальная среда без Gradle/Android SDK. |
+| 2026-12-07 | CI run #64: Android SDK 37.0 и Gradle установились; `core:domain:testDebugUnitTest` и `core:metadata:testDebugUnitTest` прошли. Сборка приложения остановлена на AAR metadata: Compose 1.13.1 требует API 37.1. Обновлены `compileSdkMinor = 1` и SDK platform `android-37.1`; run #65 проверяет исправление. |
+| 2026-12-07 | Исправлен `Id3RawTagScanner.scan`: короткий файл без сигнатуры `ID3` теперь возвращает `NotPresent`, а короткий файл с сигнатурой — `Rejected`. В CI run #64 все 13 metadata unit tests прошли. |
 | 2026-12-07 | После добавления scanner POC и CI diagnostics получен run #56: build failure; job logs снова недоступны (`BlobNotFound`). Никаких причин сбоя не приписывать без логов. Добавлены дополнительные unit cases для reserved flags и неизвестных frame IDs. |
 | 2026-12-07 | Добавлен первый fail-closed ID3 raw scanner POC (v2.2/v2.3/v2.4 простые теги), тесты на границы/порядок/flags/padding; тесты ещё не выполнены. CI расширен metadata unit tests, environment diagnostics и Gradle stacktrace. Последний run #46 failure, logs endpoint BlobNotFound; причина не установлена. |
 | Дата | Изменение |
