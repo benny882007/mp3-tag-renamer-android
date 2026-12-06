@@ -1,6 +1,5 @@
 package com.benny882007.mptagrenamer.core.metadata
 
-import java.io.Closeable
 import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -60,6 +59,19 @@ class Id3v1TrailerLocatorTest {
     }
 
     @Test
+    fun validatesApeV2HeaderAndItemBeforeSteppingOverIt() {
+        val ape = apeV2WithHeaderAndItem()
+        val bytes = audio() + id3v1() + ape
+        assertEquals(
+            Id3v1TrailerLocationResult.Found(
+                audio().size.toLong(),
+                Id3v1TrailerLayout.APEV2_AFTER_ID3V1
+            ),
+            Id3v1TrailerLocator.locate(ByteArraySource(bytes))
+        )
+    }
+
+    @Test
     fun rejectsMalformedApeV2FooterInsteadOfGuessing() {
         val malformed = apeV2FooterOnly().copyOf().apply {
             // Declared size exceeds the available file region.
@@ -101,13 +113,34 @@ class Id3v1TrailerLocatorTest {
 
     private fun apeV2FooterOnly() = ByteArray(32).apply {
         "APETAGEX".encodeToByteArray().copyInto(this, 0)
-        putU32(8, 2000)
-        putU32(12, 32)
-        putU32(16, 0)
-        putU32(20, 0)
+        putU32(8, 2000L)
+        putU32(12, 32L)
+        putU32(16, 0L)
+        putU32(20, 0L)
     }
 
-    private fun ByteArray.putU32(offset: Int, value: Int) {
+    private fun apeV2WithHeaderAndItem() = ByteArray(81).apply {
+        val headerFlags = 0xa000_0000L
+        "APETAGEX".encodeToByteArray().copyInto(this, 0)
+        putU32(8, 2000L)
+        putU32(12, 49L)
+        putU32(16, 1L)
+        putU32(20, headerFlags)
+
+        putU32(32, 3L)
+        putU32(36, 0L)
+        "Title".encodeToByteArray().copyInto(this, 40)
+        this[45] = 0
+        "abc".encodeToByteArray().copyInto(this, 46)
+
+        "APETAGEX".encodeToByteArray().copyInto(this, 49)
+        putU32(57, 2000L)
+        putU32(61, 49L)
+        putU32(65, 1L)
+        putU32(69, 0x8000_0000L)
+    }
+
+    private fun ByteArray.putU32(offset: Int, value: Long) {
         for (index in 0 until 4) this[offset + index] = (value ushr (8 * index)).toByte()
     }
 
