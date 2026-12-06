@@ -77,24 +77,29 @@ object Id3TextFrameDecoder {
         }
         val charset = if (bigEndian) StandardCharsets.UTF_16BE else StandardCharsets.UTF_16LE
 
-        return decodeSegments(segments) { original ->
+        return decodeSegments(segments.mapIndexed { index, original ->
             var segment = original
             val hasBigEndianBom = segment.size >= 2 &&
                 segment[0] == 0xfe.toByte() && segment[1] == 0xff.toByte()
             val hasLittleEndianBom = segment.size >= 2 &&
                 segment[0] == 0xff.toByte() && segment[1] == 0xfe.toByte()
+            val hasBom = hasBigEndianBom || hasLittleEndianBom
 
-            if (hasBigEndianBom || hasLittleEndianBom) {
-                if (hasBigEndianBom != bigEndian) {
-                    throw TextDecodingException("UTF-16 BOM changes byte order within one frame")
+            if (bomRequired) {
+                if (hasBom) {
+                    if (hasBigEndianBom != bigEndian) {
+                        throw TextDecodingException("UTF-16 BOM changes byte order within one frame")
+                    }
+                    segment = segment.copyOfRange(2, segment.size)
+                } else if (index == 0) {
+                    throw TextDecodingException("UTF-16 text is missing its BOM")
                 }
-                segment = segment.copyOfRange(2, segment.size)
-            } else if (bomRequired && original === segments.firstOrNull()) {
-                throw TextDecodingException("UTF-16 text is missing its BOM")
+            } else if (hasBom) {
+                throw TextDecodingException("UTF-16BE encoding must not include a BOM")
             }
 
-            decodeStrict(segment, charset)
-        }
+            segment
+        }.map { segment -> decodeStrict(segment, charset) }) { it }
     }
 
     private fun splitSingleByteStrings(data: ByteArray): List<ByteArray> {
