@@ -27,12 +27,17 @@
 - [x] Добавлены требования к редактированию ID3, безопасной записи и сохранению неизвестных кадров.
 - [x] Проведён исходный аудит writer API Jaudiotagger Kotlin: выявлены потери/риски при сохранении ID3v1 и ID3v2; использовать без доработки нельзя.
 - [~] Сравнён кандидат mp3agic: raw frame data, часть flags и extended header/footer сериализуются для v2.3/2.4, но парсер может молча оборвать разбор, порядок разных frame IDs меняется, reserved bits теряются, ID3v1 writer lossy; безопасным writer не является без pre-parser/patch.
-- [~] Сравнение writer-кандидатов продолжается; безопасный writer не выбран.
+- [x] Проведён дополнительный source audit TagLib 2.2.1: Android build официально описан, но render path обнуляет frame flags, не сериализует extended header и отбрасывает часть кадров.
+- [x] Сформулировано направление raw-preserving writer proof-of-concept с fail-closed parser, побайтным сохранением неизменяемых кадров и проверкой audio hash.
+- [~] Все три проверенных writer-кандидата не удовлетворяют строгим требованиям без внешней проверки/патчей; окончательная архитектура записи не утверждена.
 - [~] Уточнено: пакет android.icu доступен с API 24, класс Transliterator — с API 29; platform ICU зависит от версии устройства. ICU4J 79.1 официально заявляет работу с Android API 21+ при возможном library desugaring; проект пока не настроен и не протестирован.
 - [ ] Проверить ICU4J 79.1 с Java 11+ и core-library desugaring на minSdk 21; подтвердить compile/runtime compatibility.
 - [ ] Измерить APK size до/после R8 и проверить сохранение необходимых ICU transliteration data.
 - [ ] Проверить офлайн-транслитераторы, покрытие письменностей, языковые варианты, неоднозначности и пользовательские исключения на тестовой матрице.
-- [ ] Для mp3agic реализовать/проверить строгий raw pre-parser: полный охват кадров, flags, порядок и reject malformed frames.
+- [ ] Сравнить объём собственного raw-preserving writer proof-of-concept с вариантом patch/fork одной из библиотек.
+- [ ] Прототипировать raw frame scanner/serializer для v2.2/v2.3/v2.4: bounds, flags, порядок, unknown payload, unsync, extended header/footer/CRC.
+- [ ] Добавить fail-closed обработку malformed/unsupported structures и запретить commit staging при любом несовпадении.
+- [ ] Проверить, может ли TagLib использоваться только как reader/reference parser без его writer.
 - [ ] Проверить ID3v1 byte-exact representability и длину до writer; запретить автоматическое replacement/truncation.
 - [ ] Сверить SHA-256 MPEG frame region до/после на наборе реальных тестовых MP3.
 - [ ] Проверить интеграцию библиотек на Android и реальных SAF URI.
@@ -139,3 +144,4 @@
 | 2026-12-06 | После обновления ветки обнаружен запуск Android CI #22 для commit 04c5194: build завершился failure. Получить логи через доступный GitHub API не удалось (BlobNotFound); причину не угадывать, этап 2 остаётся частичным. |
 | 2026-12-06 | Углублён аудит mp3agic: обнаружены silent parser break, сортировка frame IDs вместо сохранения исходного порядка, потеря reserved flags и lossy ID3v1 writer. Уточнён путь NIO desugaring для minSdk 21; mp3agic не признан безопасным без внешнего raw validator. |
 | 2026-12-06 | Уточнена ICU-совместимость: android.icu package API 24, Transliterator API 29; ICU4J 79.1 официально поддерживает Java 11+ и заявляет Android API 21+ при возможном desugaring. Добавлены проверки APK size/R8 и тесты на minSdk. |
+| 2026-12-06 | Проверен TagLib 2.2.1: есть Android NDK build guide и UnknownFrame, но render обнуляет frame flags, пропускает extended header, отбрасывает не 4-символьные IDs и frames с tag-alter-preservation. Все три writer-кандидата пока не проходят строгие требования. Добавлен план raw-preserving writer proof-of-concept. |
