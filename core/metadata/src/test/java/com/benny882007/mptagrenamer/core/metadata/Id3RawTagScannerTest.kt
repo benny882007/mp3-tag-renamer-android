@@ -61,6 +61,24 @@ class Id3RawTagScannerTest {
         assertEquals(Id3ScanResult.NotPresent, Id3RawTagScanner.scan("audio".toByteArray()))
     }
 
+
+    @Test
+    fun rejectsReservedFrameFlagBitsInV23AndV24() {
+        val v23Frame = frame34("TIT2", byteArrayOf(0, 65)).also { it[8] = 0x01 }
+        val v24Frame = frame34("TIT2", byteArrayOf(0, 65)).also { it[9] = 0x80 }
+        assertTrue(Id3RawTagScanner.scan(tag(3, v23Frame)) is Id3ScanResult.Rejected)
+        assertTrue(Id3RawTagScanner.scan(tag(4, v24Frame)) is Id3ScanResult.Rejected)
+    }
+
+    @Test
+    fun acceptsUnknownFrameAndPreservesItsOriginalPosition() {
+        val payload = byteArrayOf(0x10, 0x20, 0x30)
+        val frames = frame34("XZZZ", payload) + frame34("TIT2", byteArrayOf(0, 65))
+        val result = Id3RawTagScanner.scan(tag(4, frames)) as Id3ScanResult.Valid
+        assertEquals(listOf("XZZZ", "TIT2"), result.layout.frames.map { it.id })
+        assertEquals(3, result.layout.frames.first().payloadSize)
+    }
+
     private fun tag(version: Int, payload: ByteArray): ByteArray {
         val size = payload.size
         return byteArrayOf(
