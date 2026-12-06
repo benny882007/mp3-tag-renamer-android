@@ -6,6 +6,7 @@ plugins {
 android {
     namespace = "com.benny882007.mptagrenamer"
     compileSdk = 37
+    compileSdkMinor = 1
 
     defaultConfig {
         applicationId = "com.benny882007.mptagrenamer"
