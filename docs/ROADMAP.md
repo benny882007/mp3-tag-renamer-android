@@ -62,7 +62,7 @@
 - [ ] Добавить Gradle Wrapper (в текущей среде wrapper JAR не получен; CI использует pinned Gradle 9.6.0).
 - [ ] Выполнить локальный Gradle sync и сборку; текущая среда не содержит Android SDK.
 - [ ] Проверить совместимость Jaudiotagger с Android module.
-- [~] GitHub Actions run #22 и последующий run #46 завершились failure; API возвращает job summary, но скачивание логов завершается `BlobNotFound`. Причина не установлена. CI теперь печатает build environment и stacktrace, чтобы следующий доступный лог был диагностичнее.
+- [~] GitHub Actions runs #22, #46 и #56 завершились failure; API возвращает job summary, но скачивание логов завершается `BlobNotFound`. Причина не установлена. CI теперь печатает build environment/SDK и stacktrace, а также запускает metadata unit tests; проверка причины ожидает доступных логов в Actions UI.
 - [ ] Расширить доменную модель для редактирования, write diagnostics и transliteration policy.
 - [ ] Завершить архитектурный аудит перед реализацией функций.
 
@@ -143,6 +143,7 @@
 - [ ] Покрыть тестами отсутствие ключей, неверные ключи, сетевые ошибки, отмену согласия и отсутствие автоматической записи тегов.
 
 ## Журнал изменений
+| 2026-12-07 | После добавления scanner POC и CI diagnostics получен run #56: build failure; job logs снова недоступны (`BlobNotFound`). Никаких причин сбоя не приписывать без логов. Добавлены дополнительные unit cases для reserved flags и неизвестных frame IDs. |
 | 2026-12-07 | Добавлен первый fail-closed ID3 raw scanner POC (v2.2/v2.3/v2.4 простые теги), тесты на границы/порядок/flags/padding; тесты ещё не выполнены. CI расширен metadata unit tests, environment diagnostics и Gradle stacktrace. Последний run #46 failure, logs endpoint BlobNotFound; причина не установлена. |
 | Дата | Изменение |
 |---|---|
