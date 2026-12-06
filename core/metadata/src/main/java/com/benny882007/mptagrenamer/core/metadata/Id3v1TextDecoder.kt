@@ -60,9 +60,19 @@ object LegacyCharsetCatalog {
         "EUC-KR", "windows-949", "UTF-8"
     )
 
-    /** Only returns charsets available on the current runtime/device. */
-    fun available(): List<Charset> = preferredNames.mapNotNull(::resolve)
+    /** Common choices in stable UI order, filtered by runtime availability. */
+    fun preferred(): List<Charset> = preferredNames.mapNotNull(::resolve)
         .distinctBy { it.name().lowercase() }
+
+    /**
+     * All charsets exposed by the current runtime. Common choices are listed
+     * first for usability; remaining charsets are appended alphabetically.
+     */
+    fun available(): List<Charset> {
+        val common = preferred()
+        val runtime = Charset.availableCharsets().values.sortedBy { it.name() }
+        return (common + runtime).distinctBy { it.name().lowercase() }
+    }
 
     /** Accepts standard Java charset names and aliases; unknown names return null. */
     fun resolve(name: String): Charset? = try {

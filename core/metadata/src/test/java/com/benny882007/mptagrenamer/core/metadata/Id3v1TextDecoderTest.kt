@@ -58,8 +58,21 @@ class Id3v1TextDecoderTest {
     fun charsetCatalogIncludesCommonLegacyCodePagesWhenAvailable() {
         assertNotNull(LegacyCharsetCatalog.resolve("windows-1251"))
         assertNotNull(LegacyCharsetCatalog.resolve("windows-1254"))
-        assertTrue(LegacyCharsetCatalog.available().any { it.name().equals("windows-1251", true) })
-        assertTrue(LegacyCharsetCatalog.available().any { it.name().equals("windows-1254", true) })
+        assertTrue(LegacyCharsetCatalog.preferred().any { it.name().equals("windows-1251", true) })
+        assertTrue(LegacyCharsetCatalog.preferred().any { it.name().equals("windows-1254", true) })
+    }
+
+    @Test
+    fun availableCatalogIncludesEveryCharsetExposedByJvm() {
+        val availableNames = LegacyCharsetCatalog.available().map { it.name().lowercase() }.toSet()
+        val runtimeNames = Charset.availableCharsets().values.map { it.name().lowercase() }.toSet()
+        assertTrue(availableNames.containsAll(runtimeNames))
+    }
+
+    @Test
+    fun availableCatalogHasNoDuplicateCanonicalNames() {
+        val names = LegacyCharsetCatalog.available().map { it.name().lowercase() }
+        assertEquals(names.size, names.toSet().size)
     }
 
     @Test
