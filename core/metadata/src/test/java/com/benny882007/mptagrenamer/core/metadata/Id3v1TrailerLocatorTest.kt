@@ -19,7 +19,7 @@ class Id3v1TrailerLocatorTest {
 
     @Test
     fun locatesId3v1AfterLyrics3v2Block() {
-        val lyricsBody = "LYRICSBEGIN".encodeToByteArray() + "IND0000110".encodeToByteArray()
+        val lyricsBody = "LYRICSBEGIN".encodeToByteArray() + "IND00003110".encodeToByteArray()
         val lyrics = lyricsBody + "%06d".format(lyricsBody.size).encodeToByteArray() +
             "LYRICS200".encodeToByteArray()
         val bytes = audio() + lyrics + id3v1()
@@ -75,7 +75,7 @@ class Id3v1TrailerLocatorTest {
     fun rejectsMalformedApeV2FooterInsteadOfGuessing() {
         val malformed = apeV2FooterOnly().copyOf().apply {
             // Declared size exceeds the available file region.
-            this[12] = 0x7f
+            putU32(12, 0xffff_ffffL)
         }
         val bytes = audio() + id3v1() + malformed
         assertEquals(
