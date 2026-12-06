@@ -1,10 +1,46 @@
 name: Android CI
 
 on:
+  # Push CI only on main. Feature branches are verified on PR or on demand,
+  # avoiding a full Android build for every intermediate development commit.
   push:
-    branches: [main, "feature/**"]
+    branches: [main]
+    paths:
+      - "**.kt"
+      - "**.kts"
+      - "**.xml"
+      - "**.toml"
+      - "gradle.properties"
+      - "gradle/**"
+      - "gradlew"
+      - "gradlew.bat"
+      - "app/**"
+      - "core/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - ".github/workflows/android.yml"
   pull_request:
     branches: [main]
+    paths:
+      - "**.kt"
+      - "**.kts"
+      - "**.xml"
+      - "**.toml"
+      - "gradle.properties"
+      - "gradle/**"
+      - "gradlew"
+      - "gradlew.bat"
+      - "app/**"
+      - "core/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+# A newer commit on the same ref replaces an obsolete queued/in-progress run.
+concurrency:
+  group: android-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -12,6 +48,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -25,7 +62,6 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          # The legacy `tools` SDK package is removed from current repositories.
           packages: platform-tools
 
       - name: Install Android platform
@@ -36,11 +72,7 @@ jobs:
         with:
           gradle-version: "9.6.0"
 
-      - name: Print build environment
-        run: |
-          java -version
-          gradle --version
-          sdkmanager --list_installed
-
+      # Keep the existing focused unit-test scope; assembleDebug also compiles
+      # the app and its Android library dependencies.
       - name: Build and test
-        run: gradle --stacktrace --warning-mode all :app:assembleDebug :core:domain:testDebugUnitTest :core:metadata:testDebugUnitTest
+        run: gradle --stacktrace :app:assembleDebug :core:domain:testDebugUnitTest :core:metadata:testDebugUnitTest
