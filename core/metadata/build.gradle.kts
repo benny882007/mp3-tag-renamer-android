@@ -11,4 +11,5 @@ android {
 dependencies {
     implementation(project(":core:domain"))
     implementation("io.github.darkstar085:jaudiotagger-kt:1.0.1")
+    testImplementation(libs.junit)
 }
