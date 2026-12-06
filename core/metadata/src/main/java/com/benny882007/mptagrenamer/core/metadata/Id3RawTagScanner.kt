@@ -10,11 +10,15 @@ package com.benny882007.mptagrenamer.core.metadata
 object Id3RawTagScanner {
 
     fun scan(bytes: ByteArray): Id3ScanResult {
-        if (bytes.size < HEADER_SIZE) return Id3ScanResult.Rejected("Truncated ID3 header")
-        if (bytes[0] != 'I'.code.toByte() ||
+        // A non-ID3 file may be shorter than the ten-byte ID3 header. Check the signature
+        // before treating a short input as a truncated ID3 header.
+        if (bytes.size < 3 ||
+            bytes[0] != 'I'.code.toByte() ||
             bytes[1] != 'D'.code.toByte() ||
             bytes[2] != '3'.code.toByte()
         ) return Id3ScanResult.NotPresent
+
+        if (bytes.size < HEADER_SIZE) return Id3ScanResult.Rejected("Truncated ID3 header")
 
         val major = bytes[3].toInt() and 0xff
         val revision = bytes[4].toInt() and 0xff
