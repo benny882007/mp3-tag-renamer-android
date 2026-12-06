@@ -33,5 +33,11 @@ jobs:
         with:
           gradle-version: "9.6.0"
 
+      - name: Print build environment
+        run: |
+          java -version
+          gradle --version
+          sdkmanager --list_installed
+
       - name: Build and test
-        run: gradle :app:assembleDebug :core:domain:testDebugUnitTest
+        run: gradle --stacktrace --warning-mode all :app:assembleDebug :core:domain:testDebugUnitTest
