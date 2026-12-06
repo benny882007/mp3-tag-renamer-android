@@ -52,6 +52,25 @@ class Id3TextFrameDecoderTest {
     }
 
     @Test
+    fun rejectsBomWhenUtf16BeEncodingByteIsUsed() {
+        val payload = byteArrayOf(2, 0xfe.toByte(), 0xff.toByte(), 0, 65)
+        assertTrue(
+            Id3TextFrameDecoder.decode(payload, 4) is Id3TextDecodeResult.InvalidSequence
+        )
+    }
+
+    @Test
+    fun rejectsByteOrderChangeBetweenUtf16Values() {
+        val encoded = "A".toByteArray(StandardCharsets.UTF_16LE) +
+            byteArrayOf(0, 0, 0xfe.toByte(), 0xff.toByte()) +
+            "B".toByteArray(StandardCharsets.UTF_16BE)
+        val payload = byteArrayOf(1, 0xff.toByte(), 0xfe.toByte()) + encoded
+        assertTrue(
+            Id3TextFrameDecoder.decode(payload, 4) is Id3TextDecodeResult.InvalidSequence
+        )
+    }
+
+    @Test
     fun decodesUtf8ForV24IncludingSupplementaryCharacters() {
         val text = "日本語 🎵"
         val payload = byteArrayOf(3) + text.toByteArray(StandardCharsets.UTF_8)
