@@ -89,9 +89,11 @@ object Id3v1TrailerLocator {
             if (!header.copyOfRange(24, 32).all { it == 0.toByte() }) return null
         }
 
+        if (itemCount > Int.MAX_VALUE.toLong() || itemCount > itemBytes / 11L) return null
+
         var cursor = itemsStart
-        repeatCount(itemCount) { 
-            if (cursor > footerOffset - 11L) return null
+        repeat(itemCount.toInt()) {
+            if (cursor > footerOffset - 11L) return@repeat
             val itemHeader = source.read(cursor, 8)
             val valueSize = u32(itemHeader, 0)
             val itemFlags = u32(itemHeader, 4)
@@ -99,20 +101,16 @@ object Id3v1TrailerLocator {
             if (((itemFlags ushr 1) and 0x3L) == 0x3L) return null
 
             val keyStart = cursor + 8L
-            val keyLimit = minOf(footerOffset, keyStart + 256L)
-            var keyEnd = keyStart
-            var terminatorFound = false
-            while (keyEnd < keyLimit) {
-                val byte = source.read(keyEnd, 1)[0].toInt() and 0xff
-                if (byte == 0) {
-                    terminatorFound = true
-                    break
-                }
+            val keyBytesLength = minOf(256L, footerOffset - keyStart).toInt()
+            val keyBytes = source.read(keyStart, keyBytesLength)
+            val terminatorIndex = keyBytes.indexOf(0.toByte())
+            if (terminatorIndex < 0) return null
+            for (index in 0 until terminatorIndex) {
+                val byte = keyBytes[index].toInt() and 0xff
                 if (byte !in 0x20..0x7e) return null
-                keyEnd++
             }
-            if (!terminatorFound) return null
-            val keyLength = keyEnd - keyStart
+            val keyEnd = keyStart + terminatorIndex
+            val keyLength = terminatorIndex.toLong()
             if (keyLength !in 2L..255L) return null
 
             val valueStart = keyEnd + 1L
@@ -121,11 +119,6 @@ object Id3v1TrailerLocator {
         }
         if (cursor != footerOffset) return null
         return tagStart
-    }
-
-    private inline fun repeatCount(count: Long, action: () -> Unit) {
-        if (count > Int.MAX_VALUE) return
-        repeat(count.toInt()) { action() }
     }
 
     private fun hasId3Signature(bytes: ByteArray) =
