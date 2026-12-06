@@ -36,7 +36,7 @@
 - [~] Зафиксирован кандидат общего preset: ICU `Any-Latin; Latin-ASCII`; он преобразует максимально возможную часть текста, но не гарантирует чистый ASCII и не всегда совпадает с привычной языковой романизацией.
 - [ ] Проверить офлайн-транслитераторы, покрытие письменностей, языковые варианты, неоднозначности и пользовательские исключения на тестовой матрице.
 - [ ] Сравнить объём собственного raw-preserving writer proof-of-concept с вариантом patch/fork одной из библиотек.
-- [ ] Прототипировать raw frame scanner/serializer для v2.2/v2.3/v2.4: bounds, flags, порядок, unknown payload, unsync, extended header/footer/CRC.
+- [~] Добавлен первый fail-closed raw frame scanner POC для простых ID3v2.2/v2.3/v2.4 tags: frame bounds, IDs, sizes, reserved flags, исходный порядок и padding. Он намеренно отклоняет любые tag-level flags; serializer, streaming/SAF I/O, MPEG region и round-trip пока отсутствуют. Unit tests добавлены, но не выполнены.
 - [ ] Добавить fail-closed обработку malformed/unsupported structures и запретить commit staging при любом несовпадении.
 - [ ] Проверить, может ли TagLib использоваться только как reader/reference parser без его writer.
 - [ ] Проверить ID3v1 byte-exact representability и длину до writer; запретить автоматическое replacement/truncation.
@@ -50,7 +50,7 @@
 - [ ] Проверить SD-карту и типовые провайдеры.
 - [ ] Окончательно утвердить библиотеки и minSdk.
 
-**Статус этапа 1:** чтение ID3/SAF исследовано. Оба writer-кандидата имеют блокирующие риски; mp3agic остаётся прототипной базой только при строгом внешнем raw validation/fail-closed. ICU4J 79.1 — кандидат на прототип, но совместимость и размер не проверены. Выбор библиотек и тестовая матрица ещё не завершены. Этап частично завершён.
+**Статус этапа 1:** чтение ID3/SAF исследовано. Все три writer-кандидата (Jaudiotagger Kotlin, mp3agic, TagLib) имеют блокирующие риски. Добавлен первый структурный raw scanner POC, но serializer и тесты ещё не подтверждены. ICU4J 79.1 — кандидат на прототип, но совместимость и размер не проверены. Выбор библиотек и тестовая матрица ещё не завершены. Этап частично завершён.
 
 ## Этап 2. Архитектура и Android-каркас
 - [x] Выбрана ветка разработки `feature/android-skeleton`; main не изменяется.
@@ -58,10 +58,11 @@
 - [x] Создана структура Gradle-модулей: app, core:domain, core:metadata, core:storage.
 - [x] Добавлен Compose entry screen и минимальные модели домена.
 - [x] Добавлен CI workflow для Gradle build и unit tests.
+- [x] CI дополнен выводом Java/Gradle/установленных SDK и `--stacktrace`; добавлен запуск unit tests `core:metadata` для нового scanner POC.
 - [ ] Добавить Gradle Wrapper (в текущей среде wrapper JAR не получен; CI использует pinned Gradle 9.6.0).
 - [ ] Выполнить локальный Gradle sync и сборку; текущая среда не содержит Android SDK.
 - [ ] Проверить совместимость Jaudiotagger с Android module.
-- [~] GitHub Actions run #22 (commit 04c5194) повторно запущен через rerun failed jobs; повторный job build снова завершился failure. В обоих случаях GitHub API не предоставил steps/logs (BlobNotFound, пустой список шагов). Причина не установлена; требуется диагностика в GitHub Actions UI владельцем репозитория.
+- [~] GitHub Actions run #22 и последующий run #46 завершились failure; API возвращает job summary, но скачивание логов завершается `BlobNotFound`. Причина не установлена. CI теперь печатает build environment и stacktrace, чтобы следующий доступный лог был диагностичнее.
 - [ ] Расширить доменную модель для редактирования, write diagnostics и transliteration policy.
 - [ ] Завершить архитектурный аудит перед реализацией функций.
 
@@ -142,6 +143,7 @@
 - [ ] Покрыть тестами отсутствие ключей, неверные ключи, сетевые ошибки, отмену согласия и отсутствие автоматической записи тегов.
 
 ## Журнал изменений
+| 2026-12-07 | Добавлен первый fail-closed ID3 raw scanner POC (v2.2/v2.3/v2.4 простые теги), тесты на границы/порядок/flags/padding; тесты ещё не выполнены. CI расширен metadata unit tests, environment diagnostics и Gradle stacktrace. Последний run #46 failure, logs endpoint BlobNotFound; причина не установлена. |
 | Дата | Изменение |
 |---|---|
 | 2026-12-06 | Репозиторий создан и проверен: private, права admin/push. |
