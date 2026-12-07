@@ -75,7 +75,7 @@ object Id3v1TrailerLocator {
         if (itemBytes > footerOffset) return null
         val itemsStart = footerOffset - itemBytes
         val hasHeader = (flags and APE_HEADER_PRESENT) != 0L
-        val tagStart = itemsStart - if (hasHeader) APE_FOOTER_SIZE else 0L
+        val tagStart = itemsStart - if (hasHeader) APE_FOOTER_SIZE.toLong() else 0L
         if (tagStart < 0L) return null
 
         if (hasHeader) {
