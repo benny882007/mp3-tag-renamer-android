@@ -97,10 +97,16 @@ class Id3TextFrameReaderTest {
         val v23Payload = byteArrayOf(1) + v23Text
         val v24Payload = byteArrayOf(3) +
             "mood\u0000calm\u0000energetic".toByteArray(Charsets.UTF_8)
+        data class UserTextCase(
+            val version: Int,
+            val frame: ByteArray,
+            val description: String,
+            val values: List<String>
+        )
         val cases = listOf(
-            Triple(2, frame22("TXX", v22Payload), "Mood", listOf("calm")),
-            Triple(3, frame34(3, "TXXX", v23Payload), "Comment", listOf("A note")),
-            Triple(4, frame34(4, "TXXX", v24Payload), "mood", listOf("calm", "energetic"))
+            UserTextCase(2, frame22("TXX", v22Payload), "Mood", listOf("calm")),
+            UserTextCase(3, frame34(3, "TXXX", v23Payload), "Comment", listOf("A note")),
+            UserTextCase(4, frame34(4, "TXXX", v24Payload), "mood", listOf("calm", "energetic"))
         )
 
         cases.forEach { (version, frame, description, values) ->
