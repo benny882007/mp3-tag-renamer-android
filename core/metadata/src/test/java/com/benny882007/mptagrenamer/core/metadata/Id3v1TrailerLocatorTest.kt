@@ -85,6 +85,36 @@ class Id3v1TrailerLocatorTest {
     }
 
     @Test
+    fun locatesCanonicalId3v1EvenWhenPrecedingLyrics3v2BlockIsMalformed() {
+        // The fixed ID3v1 trailer remains anchored at EOF; Lyrics3 is not parsed here.
+        val malformedLyrics = "LYRICSBEGIN".encodeToByteArray() +
+            "000001".encodeToByteArray() + "LYRICS200".encodeToByteArray()
+        val bytes = audio() + malformedLyrics + id3v1()
+        assertEquals(
+            Id3v1TrailerLocationResult.Found(
+                (audio().size + malformedLyrics.size).toLong(),
+                Id3v1TrailerLayout.CANONICAL
+            ),
+            Id3v1TrailerLocator.locate(ByteArraySource(bytes))
+        )
+    }
+
+    @Test
+    fun locatesCanonicalId3v1EvenWhenPrecedingApeV2BlockIsMalformed() {
+        val malformedApe = apeV2FooterOnly().copyOf().apply {
+            putU32(12, 0xffff_ffffL)
+        }
+        val bytes = audio() + malformedApe + id3v1()
+        assertEquals(
+            Id3v1TrailerLocationResult.Found(
+                (audio().size + malformedApe.size).toLong(),
+                Id3v1TrailerLayout.CANONICAL
+            ),
+            Id3v1TrailerLocator.locate(ByteArraySource(bytes))
+        )
+    }
+
+    @Test
     fun doesNotTreatSignatureInsideAudioAsTrailer() {
         val bytes = audio().also {
             "TAG".encodeToByteArray().copyInto(it, 4)
