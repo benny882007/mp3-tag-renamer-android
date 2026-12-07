@@ -10,7 +10,7 @@ class Id3v1TagReaderTest {
     @Test
     fun readsCanonicalId3v1AndRetainsLocation() {
         val audio = ByteArray(64) { 0x55.toByte() }
-        val trailer = tagBytes().apply { putField(3, 30, "Track title") }
+        val trailer = tagBytes().apply { putField(3, 30, "Track title".toByteArray(Charsets.ISO_8859_1)) }
         val result = Id3v1TagReader.read(ByteArraySource(audio + trailer))
         assertEquals(
             Id3v1TagReadResult.Found(
