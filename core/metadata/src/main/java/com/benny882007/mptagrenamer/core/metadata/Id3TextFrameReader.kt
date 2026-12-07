@@ -1,11 +1,10 @@
 package com.benny882007.mptagrenamer.core.metadata
 
 /**
- * Reads ordinary ID3 text-information frames from a previously validated raw layout.
+ * Reads ID3 text-information frames from a previously validated raw layout.
  *
  * Frame order and duplicates are preserved. Non-text frames are left untouched in the
- * raw layout. User-defined text frames (TXX/TXXX) are reported as unsupported until
- * their description/value structure has a dedicated parser.
+ * raw layout. TXX/TXXX are decoded into a description and one or more values.
  *
  * The payload limit is checked before reading, so an oversized frame is never allocated.
  * The caller retains ownership of [source].
@@ -25,14 +24,6 @@ object Id3TextFrameReader {
         return layout.frames.mapNotNull { frame ->
             if (!frame.id.startsWith("T")) return@mapNotNull null
 
-            if (frame.id == "TXX" || frame.id == "TXXX") {
-                return@mapNotNull Id3TextFrameOutcome.Unsupported(
-                    frame.id,
-                    frame.headerOffset,
-                    "User-defined text frame requires description/value parsing"
-                )
-            }
-
             val transformedFlag = transformedFlagReason(layout.majorVersion, frame.flags)
             if (transformedFlag != null) {
                 return@mapNotNull Id3TextFrameOutcome.Unsupported(
@@ -50,10 +41,12 @@ object Id3TextFrameReader {
                 )
             }
 
-            when (val decoded = Id3TextFrameDecoder.decode(
-                source.read(frame.payloadOffset, frame.payloadSize),
-                layout.majorVersion
-            )) {
+            val payload = source.read(frame.payloadOffset, frame.payloadSize)
+            if (frame.id == "TXX" || frame.id == "TXXX") {
+                return@mapNotNull decodeUserTextFrame(frame.id, frame.headerOffset, payload, layout.majorVersion)
+            }
+
+            when (val decoded = Id3TextFrameDecoder.decode(payload, layout.majorVersion)) {
                 is Id3TextDecodeResult.Decoded -> Id3TextFrameOutcome.Decoded(
                     Id3DecodedTextFrame(frame.id, frame.headerOffset, decoded.values)
                 )
@@ -68,6 +61,44 @@ object Id3TextFrameReader {
                     decoded.reason
                 )
             }
+        }
+    }
+
+    private fun decodeUserTextFrame(
+        id: String,
+        headerOffset: Long,
+        payload: ByteArray,
+        majorVersion: Int
+    ): Id3TextFrameOutcome {
+        return when (val decoded = Id3TextFrameDecoder.decode(payload, majorVersion)) {
+            is Id3TextDecodeResult.Decoded -> {
+                if (decoded.values.size < 2) {
+                    Id3TextFrameOutcome.Invalid(
+                        id,
+                        headerOffset,
+                        "User-defined text frame is missing the description/value separator"
+                    )
+                } else {
+                    Id3TextFrameOutcome.DecodedUserText(
+                        Id3DecodedUserTextFrame(
+                            id = id,
+                            headerOffset = headerOffset,
+                            description = decoded.values.first(),
+                            values = decoded.values.drop(1)
+                        )
+                    )
+                }
+            }
+            is Id3TextDecodeResult.UnsupportedEncoding -> Id3TextFrameOutcome.Unsupported(
+                id,
+                headerOffset,
+                "Unsupported text encoding byte ${decoded.encodingByte} for ID3v2.${decoded.majorVersion}"
+            )
+            is Id3TextDecodeResult.InvalidSequence -> Id3TextFrameOutcome.Invalid(
+                id,
+                headerOffset,
+                decoded.reason
+            )
         }
     }
 
@@ -103,8 +134,16 @@ data class Id3DecodedTextFrame(
     val values: List<String>
 )
 
+data class Id3DecodedUserTextFrame(
+    val id: String,
+    val headerOffset: Long,
+    val description: String,
+    val values: List<String>
+)
+
 sealed interface Id3TextFrameOutcome {
     data class Decoded(val frame: Id3DecodedTextFrame) : Id3TextFrameOutcome
+    data class DecodedUserText(val frame: Id3DecodedUserTextFrame) : Id3TextFrameOutcome
     data class Unsupported(val id: String, val headerOffset: Long, val reason: String) :
         Id3TextFrameOutcome
     data class Invalid(val id: String, val headerOffset: Long, val reason: String) :
