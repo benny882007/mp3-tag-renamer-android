@@ -159,9 +159,12 @@ class Id3RawTagScannerTest {
     }
 
     @Test
-    fun rejectsUnsupportedTagLevelFlagsRatherThanNormalizingThem() {
+    fun reportsExtendedHeaderAsUnsupportedRatherThanNormalizingIt() {
         val bytes = tag(4, byteArrayOf()).also { it[5] = 0x40 }
-        assertTrue(Id3RawTagScanner.scan(bytes) is Id3ScanResult.Rejected)
+        val result = Id3RawTagScanner.scan(bytes)
+
+        assertTrue(result is Id3ScanResult.Unsupported)
+        assertTrue((result as Id3ScanResult.Unsupported).reason.contains("extended header"))
     }
 
     @Test
