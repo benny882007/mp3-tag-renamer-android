@@ -40,12 +40,12 @@ class Id3TextFrameReaderTest {
             3 to frame34(
                 3,
                 "TCON",
-                byteArrayOf(0) + "(17)Rock\\u0000RX\\u0000CR".toByteArray(Charsets.ISO_8859_1)
+                byteArrayOf(0) + "(17)Rock\u0000RX\u0000CR".toByteArray(Charsets.ISO_8859_1)
             ),
             4 to frame34(
                 4,
                 "TCON",
-                byteArrayOf(3) + "17\\u0000Rock".toByteArray(Charsets.UTF_8)
+                byteArrayOf(3) + "17\u0000Rock".toByteArray(Charsets.UTF_8)
             )
         )
 
