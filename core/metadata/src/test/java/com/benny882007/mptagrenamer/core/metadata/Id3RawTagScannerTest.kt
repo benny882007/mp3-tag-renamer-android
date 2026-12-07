@@ -165,6 +165,47 @@ class Id3RawTagScannerTest {
     }
 
     @Test
+    fun reportsTagLevelUnsynchronisationAsUnsupportedRatherThanMalformed() {
+        val bytes = tag(4, frame34("TIT2", byteArrayOf(0, 65))).also {
+            it[5] = 0x80.toByte()
+        }
+
+        val result = Id3RawTagScanner.scan(bytes)
+
+        assertTrue(result is Id3ScanResult.Unsupported)
+        assertTrue((result as Id3ScanResult.Unsupported).reason.contains("unsynchronisation"))
+    }
+
+    @Test
+    fun reportsVersionSpecificDefinedHeaderFeaturesAsUnsupported() {
+        val cases = listOf(
+            2 to 0x40, // ID3v2.2 compression
+            3 to 0x40, // extended header
+            3 to 0x20, // experimental indicator
+            4 to 0x10  // footer
+        )
+
+        cases.forEach { (version, flags) ->
+            val bytes = tag(version, byteArrayOf()).also { it[5] = flags.toByte() }
+            assertTrue(
+                "version=$version flags=$flags",
+                Id3RawTagScanner.scan(bytes) is Id3ScanResult.Unsupported
+            )
+        }
+    }
+
+    @Test
+    fun rejectsReservedHeaderFlagBitsAsMalformed() {
+        val v22 = tag(2, byteArrayOf()).also { it[5] = 0x20 }
+        val v23 = tag(3, byteArrayOf()).also { it[5] = 0x10 }
+        val v24 = tag(4, byteArrayOf()).also { it[5] = 0x08 }
+
+        assertTrue(Id3RawTagScanner.scan(v22) is Id3ScanResult.Rejected)
+        assertTrue(Id3RawTagScanner.scan(v23) is Id3ScanResult.Rejected)
+        assertTrue(Id3RawTagScanner.scan(v24) is Id3ScanResult.Rejected)
+    }
+
+    @Test
     fun distinguishesFilesWithoutId3Header() {
         assertEquals(Id3ScanResult.NotPresent, Id3RawTagScanner.scan("audio".toByteArray()))
     }
