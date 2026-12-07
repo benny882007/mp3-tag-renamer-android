@@ -60,9 +60,6 @@ object Id3RawTagScanner {
         var paddingStart: Long? = null
 
         while (offset < tagEnd) {
-            if (frames.size >= maxFrameCount) {
-                return Id3ScanResult.Rejected("Frame count exceeds configured limit")
-            }
             val first = source.read(offset, 1)[0].toInt() and 0xff
             if (first == 0) {
                 if (!allZero(source, offset, tagEnd)) {
@@ -73,6 +70,9 @@ object Id3RawTagScanner {
                 break
             }
 
+            if (frames.size >= maxFrameCount) {
+                return Id3ScanResult.Rejected("Frame count exceeds configured limit")
+            }
             if (tagEnd - offset < frameHeaderSize) {
                 return Id3ScanResult.Rejected("Truncated frame header")
             }

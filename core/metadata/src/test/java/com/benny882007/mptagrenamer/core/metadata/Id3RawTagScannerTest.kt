@@ -97,6 +97,19 @@ class Id3RawTagScannerTest {
     }
 
     @Test
+    fun acceptsPaddingAfterReachingConfiguredFrameCountLimit() {
+        val frames = frame34("TIT2", byteArrayOf()) +
+            frame34("TPE1", byteArrayOf())
+
+        val result = Id3RawTagScanner.scan(
+            tag(4, frames + byteArrayOf(0, 0)),
+            maxFrameCount = 2
+        )
+
+        assertTrue(result is Id3ScanResult.Valid)
+    }
+
+    @Test
     fun sourceScannerPropagatesIoFailures() {
         val bytes = tag(4, frame34("TIT2", byteArrayOf(0, 65)))
         val source = object : RandomAccessByteSource {
