@@ -56,7 +56,6 @@ object Id3RawTagScanner {
             if ((headerFlags and 0x80) != 0) features += "tag-level unsynchronisation"
             if (major == 2 && (headerFlags and 0x40) != 0) features += "ID3v2.2 compression"
             if (major >= 3 && (headerFlags and 0x40) != 0) features += "extended header"
-            if (major >= 3 && (headerFlags and 0x20) != 0) features += "experimental indicator"
             if (major == 4 && (headerFlags and 0x10) != 0) features += "footer"
             return Id3ScanResult.Unsupported(
                 "Unsupported ID3v2.$major tag feature(s): ${features.joinToString()}"
