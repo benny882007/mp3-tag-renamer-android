@@ -1,7 +1,5 @@
 package com.benny882007.mptagrenamer.core.metadata
 
-import com.benny882007.mptagrenamer.core.domain.AudioMetadata
-import com.benny882007.mptagrenamer.core.domain.Id3Version
 import java.nio.charset.Charset
 
 /**
@@ -16,14 +14,33 @@ interface Mp3MetadataReader {
     ): MetadataReadResult
 }
 
+/**
+ * A successful read operation reports both tag locations independently.
+ *
+ * This result intentionally does not merge fields into AudioMetadata: precedence,
+ * per-field fallback and duplicate-frame resolution belong to a separate resolver.
+ */
 sealed interface MetadataReadResult {
     data class Success(
-        val metadata: AudioMetadata,
-        val id3Version: Id3Version
+        val id3v1: Id3v1TagReadResult,
+        val id3v2: Id3v2ScanOutcome
     ) : MetadataReadResult
 
+    /** The input was positively identified as an unsupported file type. */
     data object UnsupportedFile : MetadataReadResult
+
+    /** An operation-level failure prevented reliable access to the source. */
     data class Failure(val reason: MetadataReadFailure) : MetadataReadResult
+}
+
+/**
+ * Structural ID3v2 scan outcome. A Found layout describes frame ranges, not decoded
+ * metadata values; frame parsing/decoding is a later layer.
+ */
+sealed interface Id3v2ScanOutcome {
+    data class Found(val layout: Id3RawTagLayout) : Id3v2ScanOutcome
+    data object NotPresent : Id3v2ScanOutcome
+    data class Rejected(val reason: String) : Id3v2ScanOutcome
 }
 
 enum class MetadataReadFailure {
