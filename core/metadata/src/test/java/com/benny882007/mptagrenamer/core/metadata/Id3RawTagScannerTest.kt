@@ -181,7 +181,6 @@ class Id3RawTagScannerTest {
         val cases = listOf(
             2 to 0x40, // ID3v2.2 compression
             3 to 0x40, // extended header
-            3 to 0x20, // experimental indicator
             4 to 0x10  // footer
         )
 
@@ -192,6 +191,15 @@ class Id3RawTagScannerTest {
                 Id3RawTagScanner.scan(bytes) is Id3ScanResult.Unsupported
             )
         }
+    }
+
+    @Test
+    fun acceptsExperimentalIndicatorBecauseItDoesNotChangeFrameLayout() {
+        val bytes = tag(3, frame34("TIT2", byteArrayOf(0, 65))).also {
+            it[5] = 0x20
+        }
+
+        assertTrue(Id3RawTagScanner.scan(bytes) is Id3ScanResult.Valid)
     }
 
     @Test
