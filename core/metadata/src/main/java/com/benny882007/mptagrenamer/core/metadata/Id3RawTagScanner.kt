@@ -43,8 +43,24 @@ object Id3RawTagScanner {
         }
 
         val headerFlags = header[5].toInt() and 0xff
+        val allowedHeaderFlags = when (major) {
+            2 -> 0xc0 // unsynchronisation, compression
+            3 -> 0xe0 // unsynchronisation, extended header, experimental
+            else -> 0xf0 // v2.4 adds footer-present
+        }
+        if ((headerFlags and allowedHeaderFlags.inv()) != 0) {
+            return Id3ScanResult.Rejected("Reserved ID3v2.$major header flag bits are set")
+        }
         if (headerFlags != 0) {
-            return Id3ScanResult.Rejected("Tag-level flags/features are not supported by this scanner")
+            val features = mutableListOf<String>()
+            if ((headerFlags and 0x80) != 0) features += "tag-level unsynchronisation"
+            if (major == 2 && (headerFlags and 0x40) != 0) features += "ID3v2.2 compression"
+            if (major >= 3 && (headerFlags and 0x40) != 0) features += "extended header"
+            if (major >= 3 && (headerFlags and 0x20) != 0) features += "experimental indicator"
+            if (major == 4 && (headerFlags and 0x10) != 0) features += "footer"
+            return Id3ScanResult.Unsupported(
+                "Unsupported ID3v2.$major tag feature(s): ${features.joinToString()}"
+            )
         }
 
         val tagPayloadSize = readSynchsafe(header, 6)
@@ -219,6 +235,9 @@ object Id3RawTagScanner {
 
 sealed interface Id3ScanResult {
     data class Valid(val layout: Id3RawTagLayout) : Id3ScanResult
+    /** Structurally recognizable feature that this scanner intentionally does not parse. */
+    data class Unsupported(val reason: String) : Id3ScanResult
+    /** Malformed structure, invalid reserved bits, or violated bounds. */
     data class Rejected(val reason: String) : Id3ScanResult
     data object NotPresent : Id3ScanResult
 }
