@@ -1,0 +1,188 @@
+package com.benny882007.mptagrenamer.core.metadata
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class Id3TextFrameReaderTest {
+
+    @Test
+    fun readsOrdinaryTextFramesForAllSupportedMajorVersions() {
+        val cases = listOf(
+            2 to frame22("TT2", byteArrayOf(0, 65)),
+            3 to frame34(3, "TIT2", byteArrayOf(0, 65)),
+            4 to frame34(4, "TIT2", byteArrayOf(3) + "音楽".toByteArray(Charsets.UTF_8))
+        )
+
+        cases.forEach { (version, frame) ->
+            val bytes = tag(version, frame)
+            val source = ByteArraySource(bytes)
+            val layout = (Id3RawTagScanner.scan(source) as Id3ScanResult.Valid).layout
+
+            val result = Id3TextFrameReader.read(source, layout)
+
+            assertEquals(
+                listOf(Id3TextFrameOutcome.Decoded(
+                    Id3DecodedTextFrame(
+                        if (version == 2) "TT2" else "TIT2",
+                        10L,
+                        listOf(if (version == 4) "音楽" else "A")
+                    )
+                )),
+                result
+            )
+        }
+    }
+
+    @Test
+    fun preservesDuplicateTextFramesAndOriginalOrder() {
+        val bytes = tag(
+            4,
+            frame34(4, "TIT2", byteArrayOf(3, 65)) +
+                frame34(4, "TPE1", byteArrayOf(3, 66)) +
+                frame34(4, "TIT2", byteArrayOf(3, 67))
+        )
+        val source = ByteArraySource(bytes)
+        val layout = (Id3RawTagScanner.scan(source) as Id3ScanResult.Valid).layout
+
+        val result = Id3TextFrameReader.read(source, layout)
+
+        assertEquals(
+            listOf("TIT2", "TPE1", "TIT2"),
+            result.map { (it as Id3TextFrameOutcome.Decoded).frame.id }
+        )
+        assertEquals(
+            listOf("A", "B", "C"),
+            result.map { (it as Id3TextFrameOutcome.Decoded).frame.values.single() }
+        )
+    }
+
+    @Test
+    fun reportsTransformedV23AndV24FramesAsUnsupported() {
+        val cases = listOf(
+            3 to frame34(3, "TIT2", byteArrayOf(0, 65), formatFlags = 0x80),
+            4 to frame34(4, "TIT2", byteArrayOf(0, 65), formatFlags = 0x02)
+        )
+
+        cases.forEach { (version, frame) ->
+            val source = ByteArraySource(tag(version, frame))
+            val layout = (Id3RawTagScanner.scan(source) as Id3ScanResult.Valid).layout
+            val result = Id3TextFrameReader.read(source, layout).single()
+
+            assertTrue(result is Id3TextFrameOutcome.Unsupported)
+            assertTrue((result as Id3TextFrameOutcome.Unsupported).reason.contains("transformation"))
+        }
+    }
+
+    @Test
+    fun doesNotReadPayloadWhenItExceedsConfiguredLimit() {
+        val bytes = tag(4, frame34(4, "TIT2", byteArrayOf(3, 65, 66, 67)))
+        val source = RecordingSource(bytes)
+        val layout = (Id3RawTagScanner.scan(source) as Id3ScanResult.Valid).layout
+        source.reads.clear()
+
+        val result = Id3TextFrameReader.read(source, layout, maxTextFramePayloadBytes = 2).single()
+
+        assertTrue(result is Id3TextFrameOutcome.Unsupported)
+        assertTrue(source.reads.none { (offset, _) ->
+            offset == layout.frames.single().payloadOffset
+        })
+    }
+
+    @Test
+    fun reportsUserDefinedTextFramesAsUnsupportedUntilDedicatedParserExists() {
+        val source = ByteArraySource(tag(4, frame34(4, "TXXX", byteArrayOf(3, 65))))
+        val layout = (Id3RawTagScanner.scan(source) as Id3ScanResult.Valid).layout
+
+        val result = Id3TextFrameReader.read(source, layout).single()
+
+        assertTrue(result is Id3TextFrameOutcome.Unsupported)
+        assertTrue((result as Id3TextFrameOutcome.Unsupported).reason.contains("description/value"))
+    }
+
+    @Test
+    fun reportsMalformedTextEncodingWithoutLosingOtherFrames() {
+        val source = ByteArraySource(
+            tag(
+                4,
+                frame34(4, "TIT2", byteArrayOf(3, 0xc3.toByte(), 0x28)) +
+                    frame34(4, "TPE1", byteArrayOf(3, 65))
+            )
+        )
+        val layout = (Id3RawTagScanner.scan(source) as Id3ScanResult.Valid).layout
+
+        val result = Id3TextFrameReader.read(source, layout)
+
+        assertTrue(result[0] is Id3TextFrameOutcome.Invalid)
+        assertTrue(result[1] is Id3TextFrameOutcome.Decoded)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsNonPositivePayloadLimit() {
+        val source = ByteArraySource(tag(4, byteArrayOf()))
+        val layout = (Id3RawTagScanner.scan(source) as Id3ScanResult.Valid).layout
+        Id3TextFrameReader.read(source, layout, maxTextFramePayloadBytes = 0)
+    }
+
+    private open class ByteArraySource(private val bytes: ByteArray) : RandomAccessByteSource {
+        override val size: Long get() = bytes.size.toLong()
+        override fun read(offset: Long, length: Int): ByteArray =
+            bytes.copyOfRange(offset.toInt(), offset.toInt() + length)
+        override fun close() = Unit
+    }
+
+    private class RecordingSource(bytes: ByteArray) : ByteArraySource(bytes) {
+        val reads = mutableListOf<Pair<Long, Int>>()
+        override fun read(offset: Long, length: Int): ByteArray {
+            reads += offset to length
+            return super.read(offset, length)
+        }
+    }
+
+    private fun tag(version: Int, payload: ByteArray): ByteArray {
+        val size = payload.size
+        return byteArrayOf(
+            'I'.code.toByte(), 'D'.code.toByte(), '3'.code.toByte(),
+            version.toByte(), 0, 0,
+            ((size ushr 21) and 0x7f).toByte(),
+            ((size ushr 14) and 0x7f).toByte(),
+            ((size ushr 7) and 0x7f).toByte(),
+            (size and 0x7f).toByte()
+        ) + payload
+    }
+
+    private fun frame22(id: String, payload: ByteArray): ByteArray {
+        val size = payload.size
+        return id.toByteArray(Charsets.US_ASCII) + byteArrayOf(
+            ((size ushr 16) and 0xff).toByte(),
+            ((size ushr 8) and 0xff).toByte(),
+            (size and 0xff).toByte()
+        ) + payload
+    }
+
+    private fun frame34(
+        version: Int,
+        id: String,
+        payload: ByteArray,
+        formatFlags: Int = 0
+    ): ByteArray {
+        val size = payload.size
+        val sizeBytes = if (version == 4) {
+            byteArrayOf(
+                ((size ushr 21) and 0x7f).toByte(),
+                ((size ushr 14) and 0x7f).toByte(),
+                ((size ushr 7) and 0x7f).toByte(),
+                (size and 0x7f).toByte()
+            )
+        } else {
+            byteArrayOf(
+                ((size ushr 24) and 0xff).toByte(),
+                ((size ushr 16) and 0xff).toByte(),
+                ((size ushr 8) and 0xff).toByte(),
+                (size and 0xff).toByte()
+            )
+        }
+        return id.toByteArray(Charsets.US_ASCII) + sizeBytes +
+            byteArrayOf(0, formatFlags.toByte()) + payload
+    }
+}
