@@ -77,6 +77,26 @@ class Id3RawTagScannerTest {
     }
 
     @Test
+    fun rejectsTagWhenFrameCountExceedsConfiguredLimit() {
+        val frames = frame34("TIT2", byteArrayOf()) +
+            frame34("TPE1", byteArrayOf()) +
+            frame34("TALB", byteArrayOf())
+
+        val result = Id3RawTagScanner.scan(tag(4, frames), maxFrameCount = 2)
+
+        assertTrue(result is Id3ScanResult.Rejected)
+        assertEquals(
+            "Frame count exceeds configured limit",
+            (result as Id3ScanResult.Rejected).reason
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsNonPositiveFrameCountLimit() {
+        Id3RawTagScanner.scan(tag(4, byteArrayOf()), maxFrameCount = 0)
+    }
+
+    @Test
     fun sourceScannerPropagatesIoFailures() {
         val bytes = tag(4, frame34("TIT2", byteArrayOf(0, 65)))
         val source = object : RandomAccessByteSource {

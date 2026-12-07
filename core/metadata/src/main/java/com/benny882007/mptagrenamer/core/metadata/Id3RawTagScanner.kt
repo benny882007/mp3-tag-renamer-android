@@ -13,14 +13,21 @@ package com.benny882007.mptagrenamer.core.metadata
 object Id3RawTagScanner {
 
     /** Compatibility entry point for callers that already own the complete byte array. */
-    fun scan(bytes: ByteArray): Id3ScanResult = scan(ByteArrayRandomAccessByteSource(bytes))
+    fun scan(
+        bytes: ByteArray,
+        maxFrameCount: Int = DEFAULT_MAX_FRAME_COUNT
+    ): Id3ScanResult = scan(ByteArrayRandomAccessByteSource(bytes), maxFrameCount)
 
     /**
      * Scans a leading ID3v2 tag without buffering the complete tag.
      *
      * I/O errors from [source] are propagated. The source remains owned by the caller.
      */
-    fun scan(source: RandomAccessByteSource): Id3ScanResult {
+    fun scan(
+        source: RandomAccessByteSource,
+        maxFrameCount: Int = DEFAULT_MAX_FRAME_COUNT
+    ): Id3ScanResult {
+        require(maxFrameCount > 0) { "maxFrameCount must be positive" }
         val fileSize = source.size
         if (fileSize < SIGNATURE_SIZE) return Id3ScanResult.NotPresent
 
@@ -53,6 +60,9 @@ object Id3RawTagScanner {
         var paddingStart: Long? = null
 
         while (offset < tagEnd) {
+            if (frames.size >= maxFrameCount) {
+                return Id3ScanResult.Rejected("Frame count exceeds configured limit")
+            }
             val first = source.read(offset, 1)[0].toInt() and 0xff
             if (first == 0) {
                 if (!allZero(source, offset, tagEnd)) {
@@ -204,6 +214,7 @@ object Id3RawTagScanner {
     private const val V22_FRAME_HEADER_SIZE = 6
     private const val V23_FRAME_HEADER_SIZE = 10
     private const val PADDING_SCAN_CHUNK_SIZE = 4096
+    const val DEFAULT_MAX_FRAME_COUNT = 16_384
 }
 
 sealed interface Id3ScanResult {
