@@ -35,6 +35,40 @@ class Id3TextFrameReaderTest {
     }
 
     @Test
+    fun keepsGenreFrameValuesRawWithoutInterpretingGenreNotation() {
+        val cases = listOf(
+            3 to frame34(
+                3,
+                "TCON",
+                byteArrayOf(0) + "(17)Rock\\u0000RX\\u0000CR".toByteArray(Charsets.ISO_8859_1)
+            ),
+            4 to frame34(
+                4,
+                "TCON",
+                byteArrayOf(3) + "17\\u0000Rock".toByteArray(Charsets.UTF_8)
+            )
+        )
+
+        cases.forEach { (version, frame) ->
+            val source = ByteArraySource(tag(version, frame))
+            val layout = (Id3RawTagScanner.scan(source) as Id3ScanResult.Valid).layout
+
+            val result = Id3TextFrameReader.read(source, layout).single()
+
+            assertEquals(
+                Id3TextFrameOutcome.Decoded(
+                    Id3DecodedTextFrame(
+                        id = "TCON",
+                        headerOffset = 10L,
+                        values = if (version == 3) listOf("(17)Rock", "RX", "CR") else listOf("17", "Rock")
+                    )
+                ),
+                result
+            )
+        }
+    }
+
+    @Test
     fun preservesDuplicateTextFramesAndOriginalOrder() {
         val bytes = tag(
             4,
