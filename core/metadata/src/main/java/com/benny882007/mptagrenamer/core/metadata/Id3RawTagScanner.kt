@@ -3,50 +3,59 @@ package com.benny882007.mptagrenamer.core.metadata
 /**
  * Fail-closed structural scanner for a leading ID3v2 tag.
  *
- * This is deliberately not a decoder or writer. It records exact byte ranges so a future
- * raw-preserving writer can copy untouched frames verbatim. Unsupported tag-level features
- * are rejected instead of being normalized or silently discarded.
+ * The RandomAccessByteSource overload reads only headers and padding in bounded chunks.
+ * Frame payloads are skipped by offset and are never copied into memory by this scanner.
+ * Absolute offsets are Long so tags located after large leading data remain addressable.
+ *
+ * This is deliberately not a decoder or writer. Unsupported tag-level features are rejected
+ * instead of being normalized or silently discarded.
  */
 object Id3RawTagScanner {
 
-    fun scan(bytes: ByteArray): Id3ScanResult {
-        // A non-ID3 file may be shorter than the ten-byte ID3 header. Check the signature
-        // before treating a short input as a truncated ID3 header.
-        if (bytes.size < 3 ||
-            bytes[0] != 'I'.code.toByte() ||
-            bytes[1] != 'D'.code.toByte() ||
-            bytes[2] != '3'.code.toByte()
-        ) return Id3ScanResult.NotPresent
+    /** Compatibility entry point for callers that already own the complete byte array. */
+    fun scan(bytes: ByteArray): Id3ScanResult = scan(ByteArrayRandomAccessByteSource(bytes))
 
-        if (bytes.size < HEADER_SIZE) return Id3ScanResult.Rejected("Truncated ID3 header")
+    /**
+     * Scans a leading ID3v2 tag without buffering the complete tag.
+     *
+     * I/O errors from [source] are propagated. The source remains owned by the caller.
+     */
+    fun scan(source: RandomAccessByteSource): Id3ScanResult {
+        val fileSize = source.size
+        if (fileSize < SIGNATURE_SIZE) return Id3ScanResult.NotPresent
 
-        val major = bytes[3].toInt() and 0xff
-        val revision = bytes[4].toInt() and 0xff
+        val signature = source.read(0, SIGNATURE_SIZE)
+        if (!hasId3Signature(signature)) return Id3ScanResult.NotPresent
+        if (fileSize < HEADER_SIZE) return Id3ScanResult.Rejected("Truncated ID3 header")
+
+        val header = source.read(0, HEADER_SIZE)
+        val major = header[3].toInt() and 0xff
+        val revision = header[4].toInt() and 0xff
         if (major !in 2..4 || revision == 0xff) {
             return Id3ScanResult.Rejected("Unsupported ID3 version")
         }
 
-        val headerFlags = bytes[5].toInt() and 0xff
+        val headerFlags = header[5].toInt() and 0xff
         if (headerFlags != 0) {
             return Id3ScanResult.Rejected("Tag-level flags/features are not supported by this scanner")
         }
 
-        val tagPayloadSize = readSynchsafe(bytes, 6)
+        val tagPayloadSize = readSynchsafe(header, 6)
             ?: return Id3ScanResult.Rejected("Invalid synchsafe tag size")
-        val tagEndLong = HEADER_SIZE.toLong() + tagPayloadSize.toLong()
-        if (tagEndLong > bytes.size.toLong()) {
+        val tagEnd = HEADER_SIZE.toLong() + tagPayloadSize
+        if (tagEnd > fileSize) {
             return Id3ScanResult.Rejected("ID3 tag extends beyond input")
         }
-        val tagEnd = tagEndLong.toInt()
+
         val frameHeaderSize = if (major == 2) V22_FRAME_HEADER_SIZE else V23_FRAME_HEADER_SIZE
         val frames = mutableListOf<Id3RawFrame>()
-        var offset = HEADER_SIZE
-        var paddingStart: Int? = null
+        var offset = HEADER_SIZE.toLong()
+        var paddingStart: Long? = null
 
         while (offset < tagEnd) {
-            val first = bytes[offset].toInt() and 0xff
+            val first = source.read(offset, 1)[0].toInt() and 0xff
             if (first == 0) {
-                if (!allZero(bytes, offset, tagEnd)) {
+                if (!allZero(source, offset, tagEnd)) {
                     return Id3ScanResult.Rejected("Non-zero data found after padding begins")
                 }
                 paddingStart = offset
@@ -58,26 +67,28 @@ object Id3RawTagScanner {
                 return Id3ScanResult.Rejected("Truncated frame header")
             }
 
+            val frameHeader = source.read(offset, frameHeaderSize)
             val idLength = if (major == 2) 3 else 4
-            if (!validFrameId(bytes, offset, idLength)) {
+            if (!validFrameId(frameHeader, 0, idLength)) {
                 return Id3ScanResult.Rejected("Invalid frame identifier")
             }
-            val frameId = String(bytes, offset, idLength, Charsets.US_ASCII)
-            val sizeOffset = offset + idLength
+            val frameId = String(frameHeader, 0, idLength, Charsets.US_ASCII)
             val frameSizeLong = when (major) {
-                2 -> readUnsigned24(bytes, sizeOffset).toLong()
-                3 -> readUnsigned32(bytes, sizeOffset)
-                else -> (readSynchsafe(bytes, sizeOffset)
-                    ?: return Id3ScanResult.Rejected("Invalid frame size for ID3v2.$major")).toLong()
+                2 -> readUnsigned24(frameHeader, idLength).toLong()
+                3 -> readUnsigned32(frameHeader, idLength)
+                else -> readSynchsafe(frameHeader, idLength)
+                    ?: return Id3ScanResult.Rejected("Invalid frame size for ID3v2.$major")
             }
-            if (frameSizeLong > Int.MAX_VALUE) {
-                return Id3ScanResult.Rejected("Frame size exceeds supported in-memory range")
+            // The tag-level synchsafe size is at most 256 MiB, so an individual frame
+            // size is safely representable as Int after the enclosing-boundary check.
+            if (frameSizeLong > Int.MAX_VALUE.toLong()) {
+                return Id3ScanResult.Rejected("Frame size exceeds supported range")
             }
             val frameSize = frameSizeLong.toInt()
 
             val flags = if (major == 2) 0 else
-                ((bytes[offset + 8].toInt() and 0xff) shl 8) or
-                    (bytes[offset + 9].toInt() and 0xff)
+                ((frameHeader[8].toInt() and 0xff) shl 8) or
+                    (frameHeader[9].toInt() and 0xff)
 
             if (major == 3 && !validV23Flags(flags)) {
                 return Id3ScanResult.Rejected("Reserved ID3v2.3 frame flag bits are set")
@@ -87,11 +98,10 @@ object Id3RawTagScanner {
             }
 
             val payloadOffset = offset + frameHeaderSize
-            val frameEndLong = payloadOffset.toLong() + frameSize.toLong()
-            if (frameEndLong > tagEnd.toLong()) {
+            val frameEnd = payloadOffset + frameSizeLong
+            if (frameEnd > tagEnd) {
                 return Id3ScanResult.Rejected("Frame extends beyond ID3 tag")
             }
-            val frameEnd = frameEndLong.toInt()
             frames += Id3RawFrame(
                 id = frameId,
                 headerOffset = offset,
@@ -108,7 +118,7 @@ object Id3RawTagScanner {
             Id3RawTagLayout(
                 majorVersion = major,
                 revision = revision,
-                tagSize = tagPayloadSize,
+                tagSize = tagPayloadSize.toInt(),
                 tagEndOffset = tagEnd,
                 audioDataStartOffset = tagEnd,
                 frames = frames,
@@ -117,13 +127,19 @@ object Id3RawTagScanner {
         )
     }
 
-    private fun readSynchsafe(bytes: ByteArray, offset: Int): Int? {
+    private fun hasId3Signature(bytes: ByteArray): Boolean =
+        bytes.size >= SIGNATURE_SIZE &&
+            bytes[0] == 'I'.code.toByte() &&
+            bytes[1] == 'D'.code.toByte() &&
+            bytes[2] == '3'.code.toByte()
+
+    private fun readSynchsafe(bytes: ByteArray, offset: Int): Long? {
         if (offset < 0 || offset + 4 > bytes.size) return null
-        var value = 0
+        var value = 0L
         repeat(4) { index ->
             val byte = bytes[offset + index].toInt() and 0xff
             if ((byte and 0x80) != 0) return null
-            value = (value shl 7) or byte
+            value = (value shl 7) or byte.toLong()
         }
         return value
     }
@@ -159,14 +175,35 @@ object Id3RawTagScanner {
         return (status and 0x8f) == 0 && (format and 0xb0) == 0
     }
 
-    private fun allZero(bytes: ByteArray, start: Int, end: Int): Boolean {
-        for (index in start until end) if (bytes[index].toInt() != 0) return false
+    private fun allZero(source: RandomAccessByteSource, start: Long, end: Long): Boolean {
+        var offset = start
+        while (offset < end) {
+            val length = minOf(PADDING_SCAN_CHUNK_SIZE.toLong(), end - offset).toInt()
+            if (source.read(offset, length).any { it.toInt() != 0 }) return false
+            offset += length
+        }
         return true
     }
 
+    private class ByteArrayRandomAccessByteSource(
+        private val bytes: ByteArray
+    ) : RandomAccessByteSource {
+        override val size: Long get() = bytes.size.toLong()
+
+        override fun read(offset: Long, length: Int): ByteArray {
+            require(offset >= 0 && length >= 0)
+            require(offset <= size && length.toLong() <= size - offset)
+            return bytes.copyOfRange(offset.toInt(), offset.toInt() + length)
+        }
+
+        override fun close() = Unit
+    }
+
+    private const val SIGNATURE_SIZE = 3
     private const val HEADER_SIZE = 10
     private const val V22_FRAME_HEADER_SIZE = 6
     private const val V23_FRAME_HEADER_SIZE = 10
+    private const val PADDING_SCAN_CHUNK_SIZE = 4096
 }
 
 sealed interface Id3ScanResult {
@@ -179,18 +216,17 @@ data class Id3RawTagLayout(
     val majorVersion: Int,
     val revision: Int,
     val tagSize: Int,
-    val tagEndOffset: Int,
-    val audioDataStartOffset: Int,
+    val tagEndOffset: Long,
+    val audioDataStartOffset: Long,
     val frames: List<Id3RawFrame>,
-    val paddingStartOffset: Int?
+    val paddingStartOffset: Long?
 )
 
 data class Id3RawFrame(
     val id: String,
-    val headerOffset: Int,
-    val payloadOffset: Int,
+    val headerOffset: Long,
+    val payloadOffset: Long,
     val payloadSize: Int,
-    /** Raw two-byte frame flags; zero for ID3v2.2. */
     val flags: Int,
-    val rawEndOffset: Int
+    val rawEndOffset: Long
 )

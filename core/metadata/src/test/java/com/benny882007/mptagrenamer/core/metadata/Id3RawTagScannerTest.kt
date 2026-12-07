@@ -3,6 +3,7 @@ package com.benny882007.mptagrenamer.core.metadata
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 
 class Id3RawTagScannerTest {
 
@@ -12,8 +13,8 @@ class Id3RawTagScannerTest {
         val result = Id3RawTagScanner.scan(tag) as Id3ScanResult.Valid
         assertEquals(2, result.layout.majorVersion)
         assertEquals("TT2", result.layout.frames.single().id)
-        assertEquals(18, result.layout.frames.single().rawEndOffset)
-        assertEquals(tag.size, result.layout.audioDataStartOffset)
+        assertEquals(18L, result.layout.frames.single().rawEndOffset)
+        assertEquals(tag.size.toLong(), result.layout.audioDataStartOffset)
     }
 
     @Test
@@ -31,7 +32,7 @@ class Id3RawTagScannerTest {
         val result = Id3RawTagScanner.scan(tag(3, frame34("TXXX", payload)))
             as Id3ScanResult.Valid
         assertEquals(130, result.layout.frames.single().payloadSize)
-        assertEquals(tag(3, frame34("TXXX", payload)).size, result.layout.tagEndOffset)
+        assertEquals(tag(3, frame34("TXXX", payload)).size.toLong(), result.layout.tagEndOffset)
     }
 
     @Test
@@ -55,7 +56,55 @@ class Id3RawTagScannerTest {
     fun acceptsZeroPaddingOnlyAtEnd() {
         val result = Id3RawTagScanner.scan(tag(4, frame34("TIT2", byteArrayOf(0, 65)) + byteArrayOf(0, 0, 0)))
         assertTrue(result is Id3ScanResult.Valid)
-        assertEquals(22, (result as Id3ScanResult.Valid).layout.paddingStartOffset)
+        assertEquals(22L, (result as Id3ScanResult.Valid).layout.paddingStartOffset)
+    }
+
+    @Test
+    fun scansLargeFramePayloadWithoutReadingItIntoMemory() {
+        val payload = ByteArray(128 * 1024) { 0x55 }
+        val bytes = tag(4, frame34("APIC", payload))
+        val source = RecordingByteSource(bytes)
+
+        val result = Id3RawTagScanner.scan(source) as Id3ScanResult.Valid
+
+        assertEquals(payload.size, result.layout.frames.single().payloadSize)
+        // The scanner reads the ID3/frame headers only; it skips the frame body by offset.
+        assertTrue(source.reads.none { (offset, length) ->
+            offset >= result.layout.frames.single().payloadOffset &&
+                offset < result.layout.frames.single().rawEndOffset
+        })
+        assertTrue(source.reads.all { it.second <= 4096 })
+    }
+
+    @Test
+    fun sourceScannerPropagatesIoFailures() {
+        val bytes = tag(4, frame34("TIT2", byteArrayOf(0, 65)))
+        val source = object : RandomAccessByteSource {
+            override val size: Long = bytes.size.toLong()
+            override fun read(offset: Long, length: Int): ByteArray {
+                if (offset == 10L) throw IOException("simulated read failure")
+                return bytes.copyOfRange(offset.toInt(), offset.toInt() + length)
+            }
+            override fun close() = Unit
+        }
+
+        try {
+            Id3RawTagScanner.scan(source)
+            throw AssertionError("Expected IOException")
+        } catch (expected: IOException) {
+            assertEquals("simulated read failure", expected.message)
+        }
+    }
+
+    @Test
+    fun sourceScannerUsesLongOffsetsAndDoesNotCloseCallerOwnedSource() {
+        val bytes = tag(4, frame34("TIT2", byteArrayOf(0, 65)))
+        val source = RecordingByteSource(bytes)
+
+        val result = Id3RawTagScanner.scan(source) as Id3ScanResult.Valid
+
+        assertEquals(10L, result.layout.frames.single().headerOffset)
+        assertTrue(!source.closed)
     }
 
     @Test
@@ -102,6 +151,23 @@ class Id3RawTagScannerTest {
         val result = Id3RawTagScanner.scan(tag(4, frames)) as Id3ScanResult.Valid
         assertEquals(listOf("XZZZ", "TIT2"), result.layout.frames.map { it.id })
         assertEquals(3, result.layout.frames.first().payloadSize)
+    }
+
+    private class RecordingByteSource(
+        private val bytes: ByteArray
+    ) : RandomAccessByteSource {
+        val reads = mutableListOf<Pair<Long, Int>>()
+        var closed = false
+        override val size: Long get() = bytes.size.toLong()
+
+        override fun read(offset: Long, length: Int): ByteArray {
+            require(offset >= 0 && length >= 0)
+            require(offset <= size && length.toLong() <= size - offset)
+            reads += offset to length
+            return bytes.copyOfRange(offset.toInt(), offset.toInt() + length)
+        }
+
+        override fun close() { closed = true }
     }
 
     private fun tag(version: Int, payload: ByteArray): ByteArray {
