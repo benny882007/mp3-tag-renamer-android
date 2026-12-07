@@ -90,14 +90,81 @@ class Id3TextFrameReaderTest {
     }
 
     @Test
-    fun reportsUserDefinedTextFramesAsUnsupportedUntilDedicatedParserExists() {
-        val source = ByteArraySource(tag(4, frame34(4, "TXXX", byteArrayOf(3, 65))))
+    fun decodesUserDefinedTextFramesForV22V23AndV24() {
+        val v22Payload = byteArrayOf(0) + "Mood".toByteArray(Charsets.ISO_8859_1) +
+            byteArrayOf(0) + "calm".toByteArray(Charsets.ISO_8859_1)
+        val v23Text = "\uFEFFComment\u0000A note".toByteArray(Charsets.UTF_16BE)
+        val v23Payload = byteArrayOf(1) + v23Text
+        val v24Payload = byteArrayOf(3) +
+            "mood\u0000calm\u0000energetic".toByteArray(Charsets.UTF_8)
+        val cases = listOf(
+            Triple(2, frame22("TXX", v22Payload), "Mood", listOf("calm")),
+            Triple(3, frame34(3, "TXXX", v23Payload), "Comment", listOf("A note")),
+            Triple(4, frame34(4, "TXXX", v24Payload), "mood", listOf("calm", "energetic"))
+        )
+
+        cases.forEach { (version, frame, description, values) ->
+            val source = ByteArraySource(tag(version, frame))
+            val layout = (Id3RawTagScanner.scan(source) as Id3ScanResult.Valid).layout
+
+            val result = Id3TextFrameReader.read(source, layout).single()
+
+            assertEquals(
+                Id3TextFrameOutcome.DecodedUserText(
+                    Id3DecodedUserTextFrame(
+                        id = if (version == 2) "TXX" else "TXXX",
+                        headerOffset = 10L,
+                        description = description,
+                        values = values
+                    )
+                ),
+                result
+            )
+        }
+    }
+
+    @Test
+    fun preservesEmptyUserDescriptionAndEmptyValue() {
+        val payload = byteArrayOf(3, 0, 0)
+        val source = ByteArraySource(tag(4, frame34(4, "TXXX", payload)))
         val layout = (Id3RawTagScanner.scan(source) as Id3ScanResult.Valid).layout
 
         val result = Id3TextFrameReader.read(source, layout).single()
 
+        assertEquals(
+            Id3TextFrameOutcome.DecodedUserText(
+                Id3DecodedUserTextFrame("TXXX", 10L, "", listOf(""))
+            ),
+            result
+        )
+    }
+
+    @Test
+    fun rejectsUserDefinedTextFrameWithoutDescriptionValueSeparator() {
+        val source = ByteArraySource(tag(4, frame34(4, "TXXX", byteArrayOf(3, 65, 66))))
+        val layout = (Id3RawTagScanner.scan(source) as Id3ScanResult.Valid).layout
+
+        val result = Id3TextFrameReader.read(source, layout).single()
+
+        assertTrue(result is Id3TextFrameOutcome.Invalid)
+        assertTrue(
+            (result as Id3TextFrameOutcome.Invalid).reason.contains("separator")
+        )
+    }
+
+    @Test
+    fun doesNotDecodeTransformedUserDefinedTextFrames() {
+        val source = RecordingSource(
+            tag(4, frame34(4, "TXXX", byteArrayOf(3, 65), formatFlags = 0x02))
+        )
+        val layout = (Id3RawTagScanner.scan(source) as Id3ScanResult.Valid).layout
+        source.reads.clear()
+
+        val result = Id3TextFrameReader.read(source, layout).single()
+
         assertTrue(result is Id3TextFrameOutcome.Unsupported)
-        assertTrue((result as Id3TextFrameOutcome.Unsupported).reason.contains("description/value"))
+        assertTrue((result as Id3TextFrameOutcome.Unsupported).reason.contains("unsynchronisation"))
+        assertTrue(source.reads.isEmpty())
     }
 
     @Test
