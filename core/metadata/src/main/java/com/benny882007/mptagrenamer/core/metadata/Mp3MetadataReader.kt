@@ -40,6 +40,7 @@ sealed interface MetadataReadResult {
 sealed interface Id3v2ScanOutcome {
     data class Found(val layout: Id3RawTagLayout) : Id3v2ScanOutcome
     data object NotPresent : Id3v2ScanOutcome
+    data class Unsupported(val reason: String) : Id3v2ScanOutcome
     data class Rejected(val reason: String) : Id3v2ScanOutcome
 }
 
