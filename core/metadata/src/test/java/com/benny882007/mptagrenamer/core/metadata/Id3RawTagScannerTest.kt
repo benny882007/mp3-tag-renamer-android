@@ -62,7 +62,7 @@ class Id3RawTagScannerTest {
     @Test
     fun scansLargeFramePayloadWithoutReadingItIntoMemory() {
         val payload = ByteArray(128 * 1024) { 0x55 }
-        val bytes = tag(4, frame34("APIC", payload))
+        val bytes = tag(4, frameV24("APIC", payload))
         val source = RecordingByteSource(bytes)
 
         val result = Id3RawTagScanner.scan(source) as Id3ScanResult.Valid
@@ -70,8 +70,8 @@ class Id3RawTagScannerTest {
         assertEquals(payload.size, result.layout.frames.single().payloadSize)
         // The scanner reads the ID3/frame headers only; it skips the frame body by offset.
         assertTrue(source.reads.none { (offset, length) ->
-            offset >= result.layout.frames.single().payloadOffset &&
-                offset < result.layout.frames.single().rawEndOffset
+            offset < result.layout.frames.single().rawEndOffset &&
+                offset + length > result.layout.frames.single().payloadOffset
         })
         assertTrue(source.reads.all { it.second <= 4096 })
     }
@@ -188,6 +188,18 @@ class Id3RawTagScannerTest {
             ((size ushr 16) and 0xff).toByte(),
             ((size ushr 8) and 0xff).toByte(),
             (size and 0xff).toByte()
+        ) + payload
+    }
+
+    private fun frameV24(id: String, payload: ByteArray): ByteArray {
+        val size = payload.size
+        return id.toByteArray() + byteArrayOf(
+            ((size ushr 21) and 0x7f).toByte(),
+            ((size ushr 14) and 0x7f).toByte(),
+            ((size ushr 7) and 0x7f).toByte(),
+            (size and 0x7f).toByte(),
+            0,
+            0
         ) + payload
     }
 
