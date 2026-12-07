@@ -30,14 +30,23 @@ class Id3TextFrameDecoderTest {
     }
 
     @Test
-    fun decodesMultipleUtf16ValuesWithOneInitialBom() {
+    fun ignoresTextAfterTerminatorForV23() {
         val encoded = "Artist".toByteArray(StandardCharsets.UTF_16LE) +
             byteArrayOf(0, 0) +
             "Guest".toByteArray(StandardCharsets.UTF_16LE)
         val payload = byteArrayOf(1, 0xff.toByte(), 0xfe.toByte()) + encoded
         assertEquals(
-            Id3TextDecodeResult.Decoded(listOf("Artist", "Guest")),
+            Id3TextDecodeResult.Decoded(listOf("Artist")),
             Id3TextFrameDecoder.decode(payload, 3)
+        )
+    }
+
+    @Test
+    fun decodesMultipleUtf8ValuesForV24() {
+        val payload = byteArrayOf(3) + "Artist\u0000Guest".toByteArray(StandardCharsets.UTF_8)
+        assertEquals(
+            Id3TextDecodeResult.Decoded(listOf("Artist", "Guest")),
+            Id3TextFrameDecoder.decode(payload, 4)
         )
     }
 

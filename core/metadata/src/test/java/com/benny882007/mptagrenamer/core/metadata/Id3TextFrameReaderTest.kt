@@ -40,12 +40,12 @@ class Id3TextFrameReaderTest {
             3 to frame34(
                 3,
                 "TCON",
-                byteArrayOf(0) + "(17)Rock\u0000RX\u0000CR".toByteArray(Charsets.ISO_8859_1)
+                byteArrayOf(0) + "(17)Rock".toByteArray(Charsets.ISO_8859_1)
             ),
             4 to frame34(
                 4,
                 "TCON",
-                byteArrayOf(3) + "17\u0000Rock".toByteArray(Charsets.UTF_8)
+                byteArrayOf(3) + "17\u0000Rock\u0000RX\u0000CR".toByteArray(Charsets.UTF_8)
             )
         )
 
@@ -60,7 +60,7 @@ class Id3TextFrameReaderTest {
                     Id3DecodedTextFrame(
                         id = "TCON",
                         headerOffset = 10L,
-                        values = if (version == 3) listOf("(17)Rock", "RX", "CR") else listOf("17", "Rock")
+                        values = if (version == 3) listOf("(17)Rock") else listOf("17", "Rock", "RX", "CR")
                     )
                 ),
                 result
@@ -135,15 +135,15 @@ class Id3TextFrameReaderTest {
             val version: Int,
             val frame: ByteArray,
             val description: String,
-            val values: List<String>
+            val value: String
         )
         val cases = listOf(
-            UserTextCase(2, frame22("TXX", v22Payload), "Mood", listOf("calm")),
-            UserTextCase(3, frame34(3, "TXXX", v23Payload), "Comment", listOf("A note")),
-            UserTextCase(4, frame34(4, "TXXX", v24Payload), "mood", listOf("calm", "energetic"))
+            UserTextCase(2, frame22("TXX", v22Payload), "Mood", "calm"),
+            UserTextCase(3, frame34(3, "TXXX", v23Payload), "Comment", "A note"),
+            UserTextCase(4, frame34(4, "TXXX", byteArrayOf(3) + "mood".toByteArray(Charsets.UTF_8) + byteArrayOf(0) + "calm".toByteArray(Charsets.UTF_8)), "mood", "calm")
         )
 
-        cases.forEach { (version, frame, description, values) ->
+        cases.forEach { (version, frame, description, value) ->
             val source = ByteArraySource(tag(version, frame))
             val layout = (Id3RawTagScanner.scan(source) as Id3ScanResult.Valid).layout
 
@@ -155,7 +155,7 @@ class Id3TextFrameReaderTest {
                         id = if (version == 2) "TXX" else "TXXX",
                         headerOffset = 10L,
                         description = description,
-                        values = values
+                        value = value
                     )
                 ),
                 result
@@ -173,7 +173,7 @@ class Id3TextFrameReaderTest {
 
         assertEquals(
             Id3TextFrameOutcome.DecodedUserText(
-                Id3DecodedUserTextFrame("TXXX", 10L, "", listOf(""))
+                Id3DecodedUserTextFrame("TXXX", 10L, "", "")
             ),
             result
         )

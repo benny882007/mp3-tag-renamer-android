@@ -4,7 +4,7 @@ package com.benny882007.mptagrenamer.core.metadata
  * Reads ID3 text-information frames from a previously validated raw layout.
  *
  * Frame order and duplicates are preserved. Non-text frames are left untouched in the
- * raw layout. TXX/TXXX are decoded into a description and one or more values.
+ * raw layout. TXX/TXXX are decoded into a description and one value.
  *
  * The payload limit is checked before reading, so an oversized frame is never allocated.
  * The caller retains ownership of [source].
@@ -70,7 +70,7 @@ object Id3TextFrameReader {
         payload: ByteArray,
         majorVersion: Int
     ): Id3TextFrameOutcome {
-        return when (val decoded = Id3TextFrameDecoder.decode(payload, majorVersion)) {
+        return when (val decoded = Id3TextFrameDecoder.decodeUserText(payload, majorVersion)) {
             is Id3TextDecodeResult.Decoded -> {
                 if (decoded.values.size < 2) {
                     Id3TextFrameOutcome.Invalid(
@@ -84,7 +84,7 @@ object Id3TextFrameReader {
                             id = id,
                             headerOffset = headerOffset,
                             description = decoded.values.first(),
-                            values = decoded.values.drop(1)
+                            value = decoded.values[1]
                         )
                     )
                 }
@@ -138,7 +138,7 @@ data class Id3DecodedUserTextFrame(
     val id: String,
     val headerOffset: Long,
     val description: String,
-    val values: List<String>
+    val value: String
 )
 
 sealed interface Id3TextFrameOutcome {
