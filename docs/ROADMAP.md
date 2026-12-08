@@ -36,23 +36,23 @@
 
 | Компонент | Значение | Основание / статус |
 |---|---|---|
-| Android Gradle Plugin | 9.6.0 | Требует Gradle 9.8.2; API 37 поддерживается |
-| Gradle | 9.8.2 | Минимальная версия для AGP 9.6.0; пока устанавливается CI action, Wrapper отсутствует |
-| Kotlin Gradle Plugin / Compose Compiler plugin | 2.4.20 | Версия KGP по умолчанию, документированная для AGP 9.6.0; используется явный Compose plugin |
-| JDK | 17 | Требование AGP 9.6.0 |
-| Android SDK | compileSdk 37, minor 1; Build Tools 37.0.0 | Совместимо с заявленным API 37 |
+| Android Gradle Plugin | 9.5.0 | Последняя версия, на которой текущая конфигурация проекта прошла CI #129 |
+| Gradle | 9.6.0 | Минимальная версия для AGP 9.5; устанавливается CI action, Wrapper отсутствует |
+| Kotlin Gradle Plugin / Compose Compiler plugin | 2.4.10 | Последняя версия, на которой текущая конфигурация проекта прошла CI #129 |
+| JDK | 17 | Требование Android Gradle Plugin 9.x |
+| Android SDK | compileSdk 37, minor 1; Build Tools 37.0.0 | AGP 9.5 поддерживает API 37 |
 | App API | minSdk 24, targetSdk 36 | Текущие значения app module |
 | Compose BOM | 2026.12.00 | Текущий stable BOM по документации Compose |
 | Activity Compose | 1.13.0 | Зафиксировано в version catalog |
 | JUnit | 4.13.2 | Текущий unit-test runner |
 
-Версии проверены по официальным release/compatibility notes на дату обновления. Не подключать Kotlin 2.5.0 поверх AGP 9.6.0 без повторной проверки: опубликованная Kotlin compatibility matrix для 2.5.0 ограничивает AGP до 9.4.1. Версии зависимостей Compose UI/Material3 управляются BOM, поэтому отдельные версии им не задаются.
+Версии зависимостей Compose UI/Material3 управляются BOM, поэтому отдельные версии им не задаются. Проба AGP 9.6.0 + Kotlin 2.4.20 + Gradle 9.8.2 была отменена: CI #131 не смог разрешить plugin marker `com.android.application:9.6.0`. Эти версии не считаются установленными или совместимыми в проекте. Конфигурация возвращена к последнему успешно проверенному набору; дальнейшее обновление — отдельная задача с обязательным CI и проверкой доступности артефактов.
 
 ## Этап 1. Стабилизация и оптимизация существующего ядра
 
 **Цель:** сделать уже написанное компактным, предсказуемым, проверяемым и готовым к расширению.
 
-- [ ] Получить успешный CI после исправления v2.4 test fixture; убедиться, что тест unknown APIC доказывает отсутствие чтения payload scanner/decoder-ом.
+- [x] Получить успешный CI после исправления v2.4 test fixture; CI #129 прошёл, включая регрессионный тест unknown-frame raw range.
 - [ ] Проверить scanner boundaries, synchsafe arithmetic, overflow, truncated header/payload, frame count cap, padding и все tag-level unsupported flags для v2.2/v2.3/v2.4.
 - [ ] Проверить raw layout contract: offsets относятся к исходному source; lifetime source документирован; неизвестные/нетекстовые кадры остаются доступными без eager allocation.
 - [ ] Проверить все frame flags: статусные биты не должны теряться; transformed payload не декодируется как обычный текст.
@@ -63,7 +63,6 @@
 - [ ] Проверить границы модулей: domain без Android; metadata без Android Uri; storage реализует порт чтения без обратных зависимостей. Не вводить новый модуль, если достаточно переноса одного интерфейса.
 - [ ] Добавить Gradle Wrapper с проверенной distribution checksum; CI должен использовать wrapper, а не независимо установленный Gradle.
 - [x] Единый version catalog используется для AGP, Kotlin/Compose Compiler, Compose BOM, Activity Compose и JUnit; неиспользуемая Jaudiotagger dependency удалена.
-- [x] Согласован Android toolchain: AGP 9.6.0 + Gradle 9.8.2 + Kotlin/Compose plugin 2.4.20 + JDK 17; Compose BOM 2026.12.00. CI после обновления должен подтвердить совместимость.
 - [ ] Добавить Gradle Wrapper с проверенной distribution checksum; перевести CI с установки Gradle на `./gradlew`.
 - [ ] Добавить тестовые фикстуры и краткую матрицу supported/unsupported ID3 features; не обещать полную поддержку спецификации.
 - [ ] Обновить README и TECHNICAL_RESEARCH: убрать устаревшие статусы, описать реальные ограничения и требования к Android API.
@@ -189,8 +188,8 @@ MusicBrainz, Cover Art Archive и AcoustID остаются необязател
 | 2026-12-08 | Из `core:metadata` удалена неиспользуемая Jaudiotagger dependency: проект использует собственные parser/scanner/decoder; кодовых импортов не найдено. CI #129 подтвердил сборку после удаления. |
 | 2026-12-08 | ADR-0002 уточнён: raw offsets валидны только в пределах lifetime исходного caller-owned source. |
 | 2026-12-08 | CI #129 (run `47968261340`, commit `c408352`) успешно завершился: Build and test — success. |
-| 2026-12-08 | Стек обновлён и документирован: AGP 9.6.0, Gradle 9.8.2, Kotlin/Compose plugin 2.4.20, JDK 17, Compose BOM 2026.12.00. Wrapper и CI migration на wrapper остаются открытыми. |
-| 2026-12-08 | README и roadmap синхронизированы с фактическим CI #129 и текущими версиями инструментов. |
+| 2026-12-08 | Попытка обновить toolchain до AGP 9.6.0 / Kotlin 2.4.20 / Gradle 9.8.2 не прошла CI #131: Gradle не разрешил marker `com.android.application:9.6.0` из Google/Maven/Plugin Portal. Это ошибка разрешения версии плагина, а не compile/test failure. |\n| 2026-12-08 | После неудачной попытки стек возвращён к последней проверенной конфигурации AGP 9.5.0 / Kotlin 2.4.10 / Gradle 9.6.0. README и roadmap исправлены; новый CI запущен для проверки возврата. |
+| 2026-12-08 | README и roadmap синхронизированы с фактическим CI #129 и исправленным стеком. CI #130 cancelled новым push; CI #131 failed на plugin resolution. |
 | 2026-12-08 | Новая roadmap заменяет прежний разрозненный список задач последовательным планом от стабилизации metadata core до beta acceptance. |
 | 2026-12-08 | CI #122 (run `47965814118`, commit `8c726a3`) успешно подтвердил composition baseline ID3v1 + ID3v2. |
 | 2026-12-07 | CI #119 (run `47878437346`, commit `89e8110`) успешно подтвердил version-specific text termination, TXX/TXXX schema и TCON raw text. |
