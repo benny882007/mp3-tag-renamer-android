@@ -34,11 +34,15 @@ sealed interface MetadataReadResult {
 }
 
 /**
- * Structural ID3v2 scan outcome. A Found layout describes frame ranges, not decoded
- * metadata values; frame parsing/decoding is a later layer.
+ * ID3v2 scan outcome. A Found result retains the structural layout and ordered,
+ * per-frame text decoding outcomes. Non-text frames remain represented by raw ranges
+ * in [layout]; no field precedence or metadata merging is performed here.
  */
 sealed interface Id3v2ScanOutcome {
-    data class Found(val layout: Id3RawTagLayout) : Id3v2ScanOutcome
+    data class Found(
+        val layout: Id3RawTagLayout,
+        val textFrames: List<Id3TextFrameOutcome>
+    ) : Id3v2ScanOutcome
     data object NotPresent : Id3v2ScanOutcome
     data class Unsupported(val reason: String) : Id3v2ScanOutcome
     data class Rejected(val reason: String) : Id3v2ScanOutcome
