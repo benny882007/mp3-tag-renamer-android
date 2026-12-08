@@ -6,6 +6,7 @@ import android.content.pm.ProviderInfo
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
+import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
@@ -135,6 +136,25 @@ private class InMemoryDocumentsProvider : DocumentsProvider() {
                 addRow(rowFor(projection ?: CHILD_COLUMNS, entry))
             }
         }
+    }
+
+    override fun queryChildDocuments(
+        parentDocumentId: String,
+        projection: Array<out String>?,
+        queryArgs: Bundle?
+    ): Cursor = queryChildDocuments(
+        parentDocumentId,
+        projection,
+        queryArgs?.getString(android.content.ContentResolver.QUERY_ARG_SQL_SORT_ORDER)
+    )
+
+    override fun isChildDocument(parentDocumentId: String, documentId: String): Boolean {
+        var currentParent = entries[documentId]?.parentId
+        while (currentParent != null) {
+            if (currentParent == parentDocumentId) return true
+            currentParent = entries[currentParent]?.parentId
+        }
+        return false
     }
 
     override fun openDocument(
