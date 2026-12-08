@@ -27,6 +27,7 @@ class ChannelRandomAccessByteSourceTest {
                 assertArrayEquals(byteArrayOf(3, 4), source.read(3, 2))
                 assertArrayEquals(byteArrayOf(0, 1, 2), source.read(0, 3))
                 assertArrayEquals(byteArrayOf(5), source.read(5, 1))
+            }
         } finally {
             Files.deleteIfExists(file)
         }
@@ -110,5 +111,4 @@ class ChannelRandomAccessByteSourceTest {
         override fun isOpen(): Boolean = true
         override fun close() = Unit
     }
-
 }
