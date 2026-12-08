@@ -37,19 +37,22 @@ ID3v2 декодируется по маркеру кодировки каждо
 
 ## Текущий статус
 
-- Этап 0: завершён.
-- Этап 1: чтение ID3/SAF исследовано; первичный аудит выявил блокирующие риски writer-кандидатов. ICU4J 79.1 выбран кандидатом на прототип транслитерации, но compile/runtime совместимость и размер ещё не проверены. mp3agic и TagLib также не приняты как готовые writer: выявлены silent parser break/потери flags/порядка и ограничения extended header. Рассматривается raw-preserving writer proof-of-concept.
-- Этап 2: выполняется в ветке `feature/android-skeleton`; каркас создан; GitHub Actions запускался, последний доступный run #22 завершился failure, причина пока не установлена из-за недоступных логов. Локальная сборка не выполнена.
-- Редактирование ID3 и транслитерация описаны как требования, но ещё не реализованы.
+Разработка ведётся в ветке `feature/android-skeleton`; `main` не изменяется.
 
-См. [дорожную карту](docs/ROADMAP.md), [требования](docs/REQUIREMENTS.md), [техническое исследование](docs/TECHNICAL_RESEARCH.md) и [ADR-0001](docs/ADR/0001-metadata-and-storage.md).
+- Android/Compose multi-module skeleton и GitHub Actions CI созданы.
+- Реализованы независимое чтение ID3v1 и структурное чтение ID3v2.2/2.3/2.4; strict text decoder, per-frame diagnostics и bounded reads.
+- Реализован SAF-backed random-access source; реальная проверка на устройствах и разных SAF providers ещё не выполнена.
+- Resolver, полноценный UI выбора файлов, шаблоны, транслитерация, безопасный writer и batch rename пока не реализованы.
+- Последний подтверждённый успешный composition CI — #125. CI #127 выявил ошибку только в тестовой фикстуре ID3v2.4 (обычный UInt32 вместо synchsafe frame size); исправление отправлено и ожидает повторной проверки.
+- Текущий план реализации до бета-релиза: [дорожная карта](docs/ROADMAP.md).
 
+Проект пока не является готовым приложением для повседневной обработки музыкальной коллекции.
 ## Стек
 
 - Kotlin
 - Jetpack Compose
 - Android Storage Access Framework (SAF)
-- Jaudiotagger Kotlin — кандидат на чтение ID3; запись требует отдельной проверки
+- Собственные fail-closed ID3 readers/scanner; внешняя ID3 writer-библиотека пока не выбрана
 - Локальное хранение профилей и журнала; без сети, рекламы и телеметрии
 
 ## Безопасность
