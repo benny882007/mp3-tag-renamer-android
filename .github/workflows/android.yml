@@ -78,4 +78,4 @@ jobs:
           sdkmanager --list_installed
 
       - name: Build and test
-        run: ./gradlew --stacktrace --warning-mode all :app:assembleDebug :core:domain:testDebugUnitTest :core:metadata:testDebugUnitTest
+        run: ./gradlew --stacktrace --warning-mode all :app:assembleDebug :core:domain:testDebugUnitTest :core:metadata:testDebugUnitTest :core:storage:testDebugUnitTest
