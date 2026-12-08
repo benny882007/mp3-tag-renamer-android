@@ -1,6 +1,5 @@
 package com.benny882007.mptagrenamer.core.storage
 
-import java.io.EOFException
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
@@ -101,7 +100,9 @@ class ChannelRandomAccessByteSourceTest {
         }
     }
 
-    private class FailingSeekableByteChannel(private val failure: Exception) : SeekableByteChannel {
+    private class FailingSeekableByteChannel(
+        private val failure: Exception
+    ) : SeekableByteChannel {
         override fun read(dst: ByteBuffer): Int = throw failure
         override fun write(src: ByteBuffer): Int = throw failure
         override fun position(): Long = 0L
