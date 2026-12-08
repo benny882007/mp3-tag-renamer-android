@@ -27,18 +27,6 @@ class ChannelRandomAccessByteSourceTest {
                 assertArrayEquals(byteArrayOf(3, 4), source.read(3, 2))
                 assertArrayEquals(byteArrayOf(0, 1, 2), source.read(0, 3))
                 assertArrayEquals(byteArrayOf(5), source.read(5, 1))
-                private class FailingSeekableByteChannel(private val failure: Exception) : SeekableByteChannel {
-        override fun read(dst: ByteBuffer): Int = throw failure
-        override fun write(src: ByteBuffer): Int = throw failure
-        override fun position(): Long = 0L
-        override fun position(newPosition: Long): SeekableByteChannel = throw failure
-        override fun size(): Long = 0L
-        override fun truncate(size: Long): SeekableByteChannel = this
-        override fun isOpen(): Boolean = true
-        override fun close() = Unit
-    }
-
-}
         } finally {
             Files.deleteIfExists(file)
         }
@@ -111,4 +99,16 @@ class ChannelRandomAccessByteSourceTest {
             Files.deleteIfExists(file)
         }
     }
+
+    private class FailingSeekableByteChannel(private val failure: Exception) : SeekableByteChannel {
+        override fun read(dst: ByteBuffer): Int = throw failure
+        override fun write(src: ByteBuffer): Int = throw failure
+        override fun position(): Long = 0L
+        override fun position(newPosition: Long): SeekableByteChannel = throw failure
+        override fun size(): Long = 0L
+        override fun truncate(size: Long): SeekableByteChannel = this
+        override fun isOpen(): Boolean = true
+        override fun close() = Unit
+    }
+
 }
