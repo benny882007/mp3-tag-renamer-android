@@ -185,7 +185,7 @@ MusicBrainz, Cover Art Archive и AcoustID остаются необязател
 | Дата | Изменение / проверка |
 |---|---|
 | 2026-12-08 | CI #143 (run `47973033659`, commit `d3279ca`) успешно подтвердил перенос `UnsupportedRandomAccessException` в общий metadata-контракт. CI #144 (run `47973726162`, commit `11aa4a5`) успешно подтвердил исправление SAF probe: только явный `UnsupportedOperationException` классифицируется как неподдерживаемый random access; `IOException` сохраняется без подмены. |
-| 2026-12-08 | APEv2 locator получил защиту от чрезмерного item count: предел 16 384 элементов до обхода item table; добавлен тест, что oversized count fail-closed. Проверка CI ожидается. |\n| 2026-12-08 | CI #125 (run `47967132313`, commit `0909e7d`) успешно подтвердил composition ID3v1/ID3v2 + text-frame outcomes. |
+| 2026-12-08 | CI #145 (run `47975561402`, commit `4c15860`) успешно подтвердил ограничение APEv2 item count (16 384) до обхода таблицы элементов и fail-closed тест для чрезмерного количества. |\n| 2026-12-08 | CI #125 (run `47967132313`, commit `0909e7d`) успешно подтвердил composition ID3v1/ID3v2 + text-frame outcomes. |
 | 2026-12-08 | CI #127 (run `47967740429`, commit `2bf05f1`) выявил один failing test из 91: `preservesUnknownFrameRawRangeWithoutReadingItsPayload`. Причина — fixture helper `frame34` кодировал размер кадра обычным big-endian UInt32 вместо synchsafe size ID3v2.4; helper исправлен. |
 | 2026-12-08 | Из `core:metadata` удалена неиспользуемая Jaudiotagger dependency: проект использует собственные parser/scanner/decoder; кодовых импортов не найдено. CI #129 подтвердил сборку после удаления. |
 | 2026-12-08 | ADR-0002 уточнён: raw offsets валидны только в пределах lifetime исходного caller-owned source. |

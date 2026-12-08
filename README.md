@@ -33,7 +33,7 @@ ID3v2 декодируется по маркеру кодировки каждо
 
 ## Сборка
 
-Последняя проверенная CI конфигурация (CI #141): AGP 9.5.0, Kotlin/Compose Compiler plugin 2.4.10, Gradle 9.6.0, JDK 17, Compose BOM 2026.12.00, compileSdk 37 (minor 1), targetSdk 36, minSdk приложения 24. CI устанавливает Gradle 9.6.0 и Android SDK Platform 37.1 / Build Tools 37.0.0. Gradle Wrapper пока отсутствует — его добавление и проверка checksum остаются задачей этапа стабилизации. Для локальной сборки сейчас нужны установленный Android SDK и Gradle 9.6.0 либо совместимая Android Studio.
+Последняя проверенная CI конфигурация (CI #145): AGP 9.5.0, Kotlin/Compose Compiler plugin 2.4.10, Gradle 9.6.0, JDK 17, Compose BOM 2026.12.00, compileSdk 37 (minor 1), targetSdk 36, minSdk приложения 24. CI устанавливает Gradle 9.6.0 и Android SDK Platform 37.1 / Build Tools 37.0.0. Gradle Wrapper пока отсутствует — его добавление и проверка checksum остаются задачей этапа стабилизации. Для локальной сборки сейчас нужны установленный Android SDK и Gradle 9.6.0 либо совместимая Android Studio.
 
 ## Текущий статус
 
@@ -43,7 +43,7 @@ ID3v2 декодируется по маркеру кодировки каждо
 - Реализованы независимое чтение ID3v1 и структурное чтение ID3v2.2/2.3/2.4; strict text decoder, per-frame diagnostics и bounded reads.
 - Реализован SAF-backed random-access source; реальная проверка на устройствах и разных SAF providers ещё не выполнена.
 - Resolver, полноценный UI выбора файлов, шаблоны, транслитерация, безопасный writer и batch rename пока не реализованы.
-- Последний успешный CI #144 (run `47973726162`, commit `11aa4a5`) подтвердил сборку и тесты на AGP 9.5.0 / Kotlin 2.4.10 / Gradle 9.6.0. CI #134 подтвердил scanner regressions, CI #135 — дополнительные проверки text-frame reader, CI #141 — SAF probe error classification и сохранение ID3v2 при malformed trailing APEv2, CI #144 — точную классификацию UnsupportedOperationException и propagation IOException в SAF probe. Проба AGP 9.6.0 / Kotlin 2.4.20 завершилась ошибкой разрешения AGP plugin в CI #131; конфигурация возвращена.
+- Последний успешный CI #145 (run `47975561402`, commit `4c15860`) подтвердил сборку и тесты на AGP 9.5.0 / Kotlin 2.4.10 / Gradle 9.6.0. В #145 проверено ограничение числа элементов APEv2 и fail-closed поведение при чрезмерном item count. CI #134 подтвердил scanner regressions, CI #135 — дополнительные проверки text-frame reader, CI #141 — SAF probe error classification и сохранение ID3v2 при malformed trailing APEv2, CI #144 — точную классификацию UnsupportedOperationException и propagation IOException в SAF probe. Проба AGP 9.6.0 / Kotlin 2.4.20 завершилась ошибкой разрешения AGP plugin в CI #131; конфигурация возвращена.
 - Текущий план реализации до бета-релиза: [дорожная карта](docs/ROADMAP.md).
 
 Проект пока не является готовым приложением для повседневной обработки музыкальной коллекции.
@@ -63,7 +63,7 @@ ID3v2 декодируется по маркеру кодировки каждо
 | Metadata | Собственные fail-closed ID3 readers/scanner; writer не реализован |
 | Storage | Android SAF; provider/device matrix ещё не проверена |
 
-Версии плагинов и библиотек централизованы в `gradle/libs.versions.toml`. Compose UI/Material3 версии получают из BOM. Jaudiotagger удалён как неиспользуемая зависимость. AGP 9.6.0 / Kotlin 2.4.20 не оставлены: CI #131 не смог разрешить AGP plugin marker. Текущий набор повторно подтверждён CI #141; возврат после неудачной пробы подтверждён CI #133.
+Версии плагинов и библиотек централизованы в `gradle/libs.versions.toml`. Compose UI/Material3 версии получают из BOM. Jaudiotagger удалён как неиспользуемая зависимость. AGP 9.6.0 / Kotlin 2.4.20 не оставлены: CI #131 не смог разрешить AGP plugin marker. Текущий набор повторно подтверждён CI #145; возврат после неудачной пробы подтверждён CI #133.
 
 ## Безопасность
 
