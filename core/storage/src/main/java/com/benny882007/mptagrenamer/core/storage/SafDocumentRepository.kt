@@ -134,7 +134,7 @@ class SafDocumentRepository(
         }
     }
 
-    private fun queryDocument(uri: Uri): DocumentInfo? {
+    private suspend fun queryDocument(uri: Uri): DocumentInfo? {
         val cursor = query(uri, DOCUMENT_PROJECTION) ?: return null
         cursor.use {
             if (!it.moveToFirst()) return null
