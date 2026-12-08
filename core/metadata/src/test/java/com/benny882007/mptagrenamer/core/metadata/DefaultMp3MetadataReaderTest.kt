@@ -113,10 +113,10 @@ class DefaultMp3MetadataReaderTest {
     private fun frame34(id: String, payload: ByteArray): ByteArray {
         val size = payload.size
         return id.toByteArray(Charsets.US_ASCII) + byteArrayOf(
-            ((size ushr 24) and 0xff).toByte(),
-            ((size ushr 16) and 0xff).toByte(),
-            ((size ushr 8) and 0xff).toByte(),
-            (size and 0xff).toByte(),
+            ((size ushr 21) and 0x7f).toByte(),
+            ((size ushr 14) and 0x7f).toByte(),
+            ((size ushr 7) and 0x7f).toByte(),
+            (size and 0x7f).toByte(),
             0,
             0
         ) + payload
