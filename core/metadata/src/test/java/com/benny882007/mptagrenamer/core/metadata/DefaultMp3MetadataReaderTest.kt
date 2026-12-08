@@ -43,7 +43,7 @@ class DefaultMp3MetadataReaderTest {
         val rawPayload = ByteArray(64 * 1024) { (it % 251).toByte() }
         val frames = frame34("APIC", rawPayload) +
             frame34("TIT2", byteArrayOf(0, 65))
-        val source = RecordingByteArraySource(id3v2Tag(frames = frames))
+        val source = RecordingByteArraySource(id3v2Tag(frames = frames) + id3v1Tag())
 
         val result = read(source) as MetadataReadResult.Success
         val id3v2 = result.id3v2 as Id3v2ScanOutcome.Found
