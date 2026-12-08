@@ -76,6 +76,7 @@
 - [ ] Сохранять persistable URI permissions и восстанавливать выбранные источники после перезапуска.
 - [ ] Реализовать DocumentRepository: перечисление, display name, MIME/extension validation, rename capability и актуальный URI после rename.
 - [ ] Проверить provider capabilities: seekable descriptor, size, read-only, rename, delete/create; не считать все SAF providers одинаковыми.
+- [ ] Проверить раздельную классификацию SecurityException и неподдерживаемого seekability при открытии SAF source; покрыть platform-independent probe тестами.
 - [ ] Рекурсивное перечисление с отменой, ограничением параллелизма и обработкой недоступных файлов.
 - [ ] Не держать открытыми descriptors для всей коллекции; закрывать source через `use` на границе операции.
 - [ ] Разделить ошибки доступа, исчезнувшего документа, неподдерживаемого random access, I/O и повреждённого файла.
@@ -192,6 +193,7 @@ MusicBrainz, Cover Art Archive и AcoustID остаются необязател
 | 2026-12-08 | CI #133 (run `47969611414`, commit `e5092ad`) успешно завершился после отката toolchain: Build and test — success. Возврат конфигурации подтверждён CI. |
 | 2026-12-08 | Усилены регрессионные тесты `Id3RawTagScanner`: truncated frame header, invalid frame ID, v2.4 synchsafe high bit и v2.3 frame size выше Int range. Исправлен KDoc: scanner читает только leading tag с offset 0. CI #134 (run `47970707453`, commit `c571dd2`) успешно завершился. |
 | 2026-12-08 | CI #135 (run `47971079712`, commit `3340c65`) успешно завершился. Два regression tests `Id3TextFrameReader` подтвердили пропуск payload нетекстового APIC без чтения и propagation IOException при чтении текстового payload. |
+| 2026-12-08 | Static audit SAF source обнаружил, что `SecurityException` при `channel.position/size` оборачивался в `UnsupportedRandomAccessException`. Исправлено разделение access-denied и non-seekable probe; добавлены два unit tests. Проверка CI для коммита ещё не получена. |
 | 2026-12-08 | Проверка `DefaultMp3MetadataReader` подтвердила независимость структурных outcomes: Unsupported/Rejected ID3v2 не прерывает ID3v1 и наоборот. Ошибка random-access source остаётся operation-level failure; продолжать probing после произвольной IOException без отдельного контракта пока небезопасно. Добавлен обратный regression test для malformed APEv2 + корректного leading ID3v2. |
 | 2026-12-08 | Новая roadmap заменяет прежний разрозненный список задач последовательным планом от стабилизации metadata core до beta acceptance. |
 | 2026-12-08 | CI #122 (run `47965814118`, commit `8c726a3`) успешно подтвердил composition baseline ID3v1 + ID3v2. |

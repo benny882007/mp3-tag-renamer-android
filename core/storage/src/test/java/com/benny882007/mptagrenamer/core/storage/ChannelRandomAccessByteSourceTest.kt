@@ -2,12 +2,15 @@ package com.benny882007.mptagrenamer.core.storage
 
 import java.io.EOFException
 import java.io.IOException
+import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
+import java.nio.channels.SeekableByteChannel
 import java.nio.file.Files
 import java.nio.file.StandardOpenOption
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertSame
 import org.junit.Test
 
 class ChannelRandomAccessByteSourceTest {
@@ -24,7 +27,18 @@ class ChannelRandomAccessByteSourceTest {
                 assertArrayEquals(byteArrayOf(3, 4), source.read(3, 2))
                 assertArrayEquals(byteArrayOf(0, 1, 2), source.read(0, 3))
                 assertArrayEquals(byteArrayOf(5), source.read(5, 1))
-            }
+                private class FailingSeekableByteChannel(private val failure: Exception) : SeekableByteChannel {
+        override fun read(dst: ByteBuffer): Int = throw failure
+        override fun write(src: ByteBuffer): Int = throw failure
+        override fun position(): Long = 0L
+        override fun position(newPosition: Long): SeekableByteChannel = throw failure
+        override fun size(): Long = 0L
+        override fun truncate(size: Long): SeekableByteChannel = this
+        override fun isOpen(): Boolean = true
+        override fun close() = Unit
+    }
+
+}
         } finally {
             Files.deleteIfExists(file)
         }
@@ -61,6 +75,26 @@ class ChannelRandomAccessByteSourceTest {
         } finally {
             Files.deleteIfExists(file)
         }
+    }
+
+    @Test
+    fun preservesSecurityExceptionDuringSeekabilityProbe() {
+        val expected = SecurityException("permission denied")
+        val actual = assertThrows(SecurityException::class.java) {
+            probeSeekableChannel(FailingSeekableByteChannel(expected))
+        }
+
+        assertSame(expected, actual)
+    }
+
+    @Test
+    fun classifiesChannelProbeIoFailureAsUnsupportedRandomAccess() {
+        val expected = IOException("not seekable")
+        val actual = assertThrows(UnsupportedRandomAccessException::class.java) {
+            probeSeekableChannel(FailingSeekableByteChannel(expected))
+        }
+
+        assertSame(expected, actual.cause)
     }
 
     @Test

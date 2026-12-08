@@ -60,6 +60,25 @@ class ChannelRandomAccessByteSource(
     }
 }
 
+/**
+ * Probes the operations required by the random-access source.
+ *
+ * Access denial is kept distinct from a provider that exposes a non-seekable channel.
+ */
+internal fun probeSeekableChannel(channel: SeekableByteChannel) {
+    try {
+        channel.position(0)
+        channel.size()
+    } catch (error: SecurityException) {
+        throw error
+    } catch (error: Exception) {
+        throw UnsupportedRandomAccessException(
+            "The document provider does not expose a seekable file",
+            error
+        )
+    }
+}
+
 /** Thrown when a SAF provider cannot supply a seekable file descriptor. */
 class UnsupportedRandomAccessException(message: String, cause: Throwable? = null) :
     IOException(message, cause)
@@ -73,17 +92,7 @@ object SafRandomAccessByteSource {
         val input = ParcelFileDescriptor.AutoCloseInputStream(descriptor)
         try {
             val channel = input.channel
-            try {
-                // Probe both operations: some providers return a descriptor backed by a pipe.
-                channel.position(0)
-                channel.size()
-            } catch (error: Exception) {
-                input.close()
-                throw UnsupportedRandomAccessException(
-                    "The document provider does not expose a seekable file",
-                    error
-                )
-            }
+            probeSeekableChannel(channel)
             return ChannelRandomAccessByteSource(channel, input)
         } catch (error: Exception) {
             try {
