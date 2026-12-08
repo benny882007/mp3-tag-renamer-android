@@ -37,7 +37,7 @@
 | Компонент | Значение | Основание / статус |
 |---|---|---|
 | Android Gradle Plugin | 9.5.0 | Текущая конфигурация повторно прошла CI #141 |
-| Gradle | 9.6.0 | Wrapper успешно проверен CI #147; проверка JAR перед первым запуском добавлена, ожидает CI |
+| Gradle | 9.6.0 | Wrapper, checksum дистрибутива и проверка JAR до первого запуска подтверждены CI #148 |
 | Kotlin Gradle Plugin / Compose Compiler plugin | 2.4.10 | Текущая конфигурация повторно прошла CI #141 |
 | JDK | 17 | Требование Android Gradle Plugin 9.x |
 | Android SDK | compileSdk 37, minor 1; Build Tools 37.0.0 | AGP 9.5 поддерживает API 37 |
@@ -61,9 +61,10 @@
 - [ ] Проверить классификацию IOException, EOFException, SecurityException и неподдерживаемого random access; partial tag result не должен терять другой тег.
 - [x] Общий `UnsupportedRandomAccessException` перенесён в `core:metadata`; reader распознаёт его до общего IOException, storage не требует обратной зависимости.
 - [ ] Удалить неиспользуемые зависимости; Jaudiotagger удалён как неиспользуемый кандидат, повторно проверить dependency graph и отсутствие случайного транзитивного использования.
-- [x] Проверить границы API модулей: `core:domain` не импортирует Android API; `core:metadata` использует только Java/Kotlin API и `core:domain`, без Android Uri; Android-зависимости сосредоточены в `core:storage`. Перевод domain/metadata на Kotlin/JVM — отдельная оптимизация сборки, пока не выполнена.
+- [x] Проверить границы API модулей: `core:domain` не импортирует Android API; `core:metadata` использует только Java/Kotlin API и `core:domain`, без Android Uri; Android-зависимости сосредоточены в `core:storage`.
+- [x] Оценить перевод `core:domain` на Kotlin/JVM: исходники и тесты не используют Android API, но миграция отложена — при текущем KGP 2.4.10 официальная таблица полностью поддерживаемой совместимости не включает AGP 9.5.0 / Gradle 9.6.0; потенциальный выигрыш пока не обоснован измерениями. Не менять plugin stack только ради этого.
 - [x] Единый version catalog используется для AGP, Kotlin/Compose Compiler, Compose BOM, Activity Compose и JUnit; неиспользуемая Jaudiotagger dependency удалена.
-- [ ] Добавить Gradle Wrapper с проверенной distribution checksum; перевести CI с установки Gradle на `./gradlew`.
+- [x] Добавить Gradle Wrapper с проверенной distribution checksum; перевести CI на `./gradlew`; проверка JAR до первого запуска подтверждена CI #148.
 - [ ] Добавить тестовые фикстуры и краткую матрицу supported/unsupported ID3 features; не обещать полную поддержку спецификации.
 - [ ] Обновить README и TECHNICAL_RESEARCH: убрать устаревшие статусы, описать реальные ограничения и требования к Android API.
 
