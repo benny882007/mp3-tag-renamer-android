@@ -213,3 +213,4 @@ MusicBrainz, Cover Art Archive и AcoustID остаются необязател
 | 2026-12-08 | Новая roadmap заменяет прежний разрозненный список задач последовательным планом от стабилизации metadata core до beta acceptance. |
 | 2026-12-08 | CI #122 (run `47965814118`, commit `8c726a3`) успешно подтвердил composition baseline ID3v1 + ID3v2. |
 | 2026-12-07 | CI #119 (run `47878437346`, commit `89e8110`) успешно подтвердил version-specific text termination, TXX/TXXX schema и TCON raw text. |
+| 2026-12-08 | CI #163 (run `47993229728`, commit `3582ebc`) успешно завершился: Android SDK setup, Gradle Wrapper verification, APK build и все настроенные unit tests прошли. Исправление Bundle-based `ContentResolver.query` для API 26+ подтверждено; тест legacy query API 25 также прошёл. SAF provider integration и физические устройства остаются непроверенными. |
