@@ -61,7 +61,6 @@
 - [ ] Проверить классификацию IOException, EOFException, SecurityException и неподдерживаемого random access; partial tag result не должен терять другой тег.
 - [ ] Удалить неиспользуемые зависимости; Jaudiotagger удалён как неиспользуемый кандидат, повторно проверить dependency graph и отсутствие случайного транзитивного использования.
 - [ ] Проверить границы модулей: domain без Android; metadata без Android Uri; storage реализует порт чтения без обратных зависимостей. Не вводить новый модуль, если достаточно переноса одного интерфейса.
-- [ ] Добавить Gradle Wrapper с проверенной distribution checksum; CI должен использовать wrapper, а не независимо установленный Gradle.
 - [x] Единый version catalog используется для AGP, Kotlin/Compose Compiler, Compose BOM, Activity Compose и JUnit; неиспользуемая Jaudiotagger dependency удалена.
 - [ ] Добавить Gradle Wrapper с проверенной distribution checksum; перевести CI с установки Gradle на `./gradlew`.
 - [ ] Добавить тестовые фикстуры и краткую матрицу supported/unsupported ID3 features; не обещать полную поддержку спецификации.
@@ -189,7 +188,8 @@ MusicBrainz, Cover Art Archive и AcoustID остаются необязател
 | 2026-12-08 | ADR-0002 уточнён: raw offsets валидны только в пределах lifetime исходного caller-owned source. |
 | 2026-12-08 | CI #129 (run `47968261340`, commit `c408352`) успешно завершился: Build and test — success. |
 | 2026-12-08 | Попытка обновить toolchain до AGP 9.6.0 / Kotlin 2.4.20 / Gradle 9.8.2 не прошла CI #131: Gradle не разрешил marker `com.android.application:9.6.0` из Google/Maven/Plugin Portal. Это ошибка разрешения версии плагина, а не compile/test failure. |\n| 2026-12-08 | После неудачной попытки стек возвращён к последней проверенной конфигурации AGP 9.5.0 / Kotlin 2.4.10 / Gradle 9.6.0. README и roadmap исправлены; новый CI запущен для проверки возврата. |
-| 2026-12-08 | README и roadmap синхронизированы с фактическим CI #129 и исправленным стеком. CI #130 cancelled новым push; CI #131 failed на plugin resolution. |
+| 2026-12-08 | CI #133 (run `47969611414`, commit `e5092ad`) успешно завершился после отката toolchain: Build and test — success. Возврат конфигурации подтверждён CI. |
+| 2026-12-08 | Усилены регрессионные тесты `Id3RawTagScanner`: truncated frame header, invalid frame ID, v2.4 synchsafe high bit и v2.3 frame size выше Int range. Исправлен KDoc: scanner читает только leading tag с offset 0. CI для этого изменения ожидает запуска/результата. |
 | 2026-12-08 | Новая roadmap заменяет прежний разрозненный список задач последовательным планом от стабилизации metadata core до beta acceptance. |
 | 2026-12-08 | CI #122 (run `47965814118`, commit `8c726a3`) успешно подтвердил composition baseline ID3v1 + ID3v2. |
 | 2026-12-07 | CI #119 (run `47878437346`, commit `89e8110`) успешно подтвердил version-specific text termination, TXX/TXXX schema и TCON raw text. |
