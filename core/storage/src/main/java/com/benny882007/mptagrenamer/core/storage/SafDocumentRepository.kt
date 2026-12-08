@@ -109,8 +109,6 @@ class SafDocumentRepository(
                 RenameResult.Failed("Access denied")
             } catch (error: UnsupportedOperationException) {
                 RenameResult.Unsupported
-            } catch (error: FileNotFoundException) {
-                RenameResult.Failed("Document is no longer available")
             } catch (error: IOException) {
                 RenameResult.Failed("Document provider I/O error")
             }

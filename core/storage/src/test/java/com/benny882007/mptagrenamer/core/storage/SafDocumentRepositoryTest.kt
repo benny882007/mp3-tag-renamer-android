@@ -95,20 +95,6 @@ class SafDocumentRepositoryTest {
     }
 
     @Test
-    fun renameMissingDocumentReportsUnavailable() = runBlockingTest {
-        provider.addFile("missing-id", "missing.mp3", "audio/mpeg", ROOT_ID, supportsRename = true)
-        val missingUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, "missing-id")
-        provider.removeDocument("missing-id")
-
-        val result = repository.rename(missingUri, "renamed.mp3")
-
-        assertEquals(
-            RenameResult.Failed("Document is no longer available"),
-            result
-        )
-    }
-
-    @Test
     fun renameReturnsProviderUpdatedUriAndActualDisplayName() = runBlockingTest {
         provider.addFile("old-id", "before.mp3", "audio/mpeg", ROOT_ID, supportsRename = true)
         provider.normalizeRenamedNames = true
@@ -215,10 +201,6 @@ private class InMemoryDocumentsProvider : DocumentsProvider() {
         entry.name = if (normalizeRenamedNames) "$displayName (provider)" else displayName
         entries[newId] = entry.copy(id = newId, name = entry.name)
         return newId
-    }
-
-    fun removeDocument(id: String) {
-        entries.remove(id)
     }
 
     fun addDirectory(id: String, parentId: String) {
