@@ -36,9 +36,9 @@
 
 | Компонент | Значение | Основание / статус |
 |---|---|---|
-| Android Gradle Plugin | 9.5.0 | Последняя версия, на которой текущая конфигурация проекта прошла CI #129 |
-| Gradle | 9.6.0 | Минимальная версия для AGP 9.5; устанавливается CI action, Wrapper отсутствует |
-| Kotlin Gradle Plugin / Compose Compiler plugin | 2.4.10 | Последняя версия, на которой текущая конфигурация проекта прошла CI #129 |
+| Android Gradle Plugin | 9.5.0 | Текущая конфигурация повторно прошла CI #135 |
+| Gradle | 9.6.0 | Текущая CI-конфигурация; Wrapper отсутствует |
+| Kotlin Gradle Plugin / Compose Compiler plugin | 2.4.10 | Текущая конфигурация повторно прошла CI #135 |
 | JDK | 17 | Требование Android Gradle Plugin 9.x |
 | Android SDK | compileSdk 37, minor 1; Build Tools 37.0.0 | AGP 9.5 поддерживает API 37 |
 | App API | minSdk 24, targetSdk 36 | Текущие значения app module |
@@ -190,7 +190,9 @@ MusicBrainz, Cover Art Archive и AcoustID остаются необязател
 | 2026-12-08 | Попытка обновить toolchain до AGP 9.6.0 / Kotlin 2.4.20 / Gradle 9.8.2 не прошла CI #131: Gradle не разрешил marker `com.android.application:9.6.0` из Google/Maven/Plugin Portal. Это ошибка разрешения версии плагина, а не compile/test failure. |
 | 2026-12-08 | После неудачной попытки стек возвращён к последней проверенной конфигурации AGP 9.5.0 / Kotlin 2.4.10 / Gradle 9.6.0. README и roadmap исправлены; новый CI запущен для проверки возврата. |
 | 2026-12-08 | CI #133 (run `47969611414`, commit `e5092ad`) успешно завершился после отката toolchain: Build and test — success. Возврат конфигурации подтверждён CI. |
-| 2026-12-08 | Усилены регрессионные тесты `Id3RawTagScanner`: truncated frame header, invalid frame ID, v2.4 synchsafe high bit и v2.3 frame size выше Int range. Исправлен KDoc: scanner читает только leading tag с offset 0. CI #134 (run `47970707453`, commit `c571dd2`) запущен; итог ещё не подтверждён. |
+| 2026-12-08 | Усилены регрессионные тесты `Id3RawTagScanner`: truncated frame header, invalid frame ID, v2.4 synchsafe high bit и v2.3 frame size выше Int range. Исправлен KDoc: scanner читает только leading tag с offset 0. CI #134 (run `47970707453`, commit `c571dd2`) успешно завершился. |
+| 2026-12-08 | CI #135 (run `47971079712`, commit `3340c65`) успешно завершился. Два regression tests `Id3TextFrameReader` подтвердили пропуск payload нетекстового APIC без чтения и propagation IOException при чтении текстового payload. |
+| 2026-12-08 | Проверка `DefaultMp3MetadataReader` подтвердила независимость структурных outcomes: Unsupported/Rejected ID3v2 не прерывает ID3v1 и наоборот. Ошибка random-access source остаётся operation-level failure; продолжать probing после произвольной IOException без отдельного контракта пока небезопасно. Добавлен обратный regression test для malformed APEv2 + корректного leading ID3v2. |
 | 2026-12-08 | Новая roadmap заменяет прежний разрозненный список задач последовательным планом от стабилизации metadata core до beta acceptance. |
 | 2026-12-08 | CI #122 (run `47965814118`, commit `8c726a3`) успешно подтвердил composition baseline ID3v1 + ID3v2. |
 | 2026-12-07 | CI #119 (run `47878437346`, commit `89e8110`) успешно подтвердил version-specific text termination, TXX/TXXX schema и TCON raw text. |

@@ -43,7 +43,7 @@ ID3v2 декодируется по маркеру кодировки каждо
 - Реализованы независимое чтение ID3v1 и структурное чтение ID3v2.2/2.3/2.4; strict text decoder, per-frame diagnostics и bounded reads.
 - Реализован SAF-backed random-access source; реальная проверка на устройствах и разных SAF providers ещё не выполнена.
 - Resolver, полноценный UI выбора файлов, шаблоны, транслитерация, безопасный writer и batch rename пока не реализованы.
-- Последний успешный CI #133 (commit `e5092ad`) подтвердил сборку и тесты после возврата к AGP 9.5.0 / Kotlin 2.4.10 / Gradle 9.6.0. Проба AGP 9.6.0 / Kotlin 2.4.20 завершилась ошибкой разрешения AGP plugin в CI #131; конфигурация возвращена. Следующий набор регрессионных тестов scanner находится в проверке CI.
+- Последний успешный CI #135 (run `47971079712`, commit `3340c65`) подтвердил сборку и тесты на AGP 9.5.0 / Kotlin 2.4.10 / Gradle 9.6.0. CI #134 подтвердил scanner regressions, CI #135 — дополнительные проверки text-frame reader. Проба AGP 9.6.0 / Kotlin 2.4.20 завершилась ошибкой разрешения AGP plugin в CI #131; конфигурация возвращена.
 - Текущий план реализации до бета-релиза: [дорожная карта](docs/ROADMAP.md).
 
 Проект пока не является готовым приложением для повседневной обработки музыкальной коллекции.
@@ -53,7 +53,7 @@ ID3v2 декодируется по маркеру кодировки каждо
 |---|---|
 | Android Gradle Plugin | 9.5.0 (последняя успешная CI конфигурация) |
 | Gradle | 9.6.0 (устанавливается CI; Wrapper ещё не добавлен) |
-| Kotlin / Compose Compiler plugin | 2.4.10 (CI #133 success) |
+| Kotlin / Compose Compiler plugin | 2.4.10 (CI #135 success) |
 | JDK | 17 |
 | Android SDK | compileSdk 37.1; Build Tools 37.0.0 |
 | Android API | minSdk 24, targetSdk 36 |
@@ -63,7 +63,7 @@ ID3v2 декодируется по маркеру кодировки каждо
 | Metadata | Собственные fail-closed ID3 readers/scanner; writer не реализован |
 | Storage | Android SAF; provider/device matrix ещё не проверена |
 
-Версии плагинов и библиотек централизованы в `gradle/libs.versions.toml`. Compose UI/Material3 версии получают из BOM. Jaudiotagger удалён как неиспользуемая зависимость. AGP 9.6.0 / Kotlin 2.4.20 не оставлены: CI #131 не смог разрешить AGP plugin marker. Возврат к предыдущему набору подтверждён CI #133.
+Версии плагинов и библиотек централизованы в `gradle/libs.versions.toml`. Compose UI/Material3 версии получают из BOM. Jaudiotagger удалён как неиспользуемая зависимость. AGP 9.6.0 / Kotlin 2.4.20 не оставлены: CI #131 не смог разрешить AGP plugin marker. Текущий набор повторно подтверждён CI #135; возврат после неудачной пробы подтверждён CI #133.
 
 ## Безопасность
 
