@@ -1,6 +1,7 @@
 package com.benny882007.mptagrenamer.core.metadata
 
 import java.io.Closeable
+import java.io.IOException
 
 /**
  * Read-only random-access view of a document.
@@ -22,3 +23,12 @@ interface RandomAccessByteSource : Closeable {
      */
     fun read(offset: Long, length: Int): ByteArray
 }
+
+
+/**
+ * The source exists but cannot provide the random-access operations required by metadata readers.
+ * Kept in the metadata boundary so storage implementations can report this without
+ * introducing a reverse dependency from metadata to storage.
+ */
+class UnsupportedRandomAccessException(message: String, cause: Throwable? = null) :
+    IOException(message, cause)

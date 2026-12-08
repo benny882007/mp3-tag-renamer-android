@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import com.benny882007.mptagrenamer.core.metadata.RandomAccessByteSource
+import com.benny882007.mptagrenamer.core.metadata.UnsupportedRandomAccessException
 import java.io.Closeable
 import java.io.EOFException
 import java.io.FileNotFoundException
@@ -78,10 +79,6 @@ internal fun probeSeekableChannel(channel: SeekableByteChannel) {
         )
     }
 }
-
-/** Thrown when a SAF provider cannot supply a seekable file descriptor. */
-class UnsupportedRandomAccessException(message: String, cause: Throwable? = null) :
-    IOException(message, cause)
 
 /** Opens a SAF document for bounded random-access reads. */
 object SafRandomAccessByteSource {

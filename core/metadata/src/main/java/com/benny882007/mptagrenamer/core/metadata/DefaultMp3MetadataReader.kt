@@ -37,6 +37,8 @@ class DefaultMp3MetadataReader : Mp3MetadataReader {
             )
         } catch (_: SecurityException) {
             MetadataReadResult.Failure(MetadataReadFailure.AccessDenied)
+        } catch (_: UnsupportedRandomAccessException) {
+            MetadataReadResult.Failure(MetadataReadFailure.UnsupportedRandomAccess)
         } catch (_: UnsupportedOperationException) {
             MetadataReadResult.Failure(MetadataReadFailure.UnsupportedRandomAccess)
         } catch (_: IOException) {

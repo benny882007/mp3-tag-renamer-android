@@ -94,7 +94,9 @@ class DefaultMp3MetadataReaderTest {
     fun classifiesAccessAndRandomAccessFailures() {
         val cases = listOf(
             SecurityException("denied") to MetadataReadFailure.AccessDenied,
-            UnsupportedOperationException("not seekable") to
+            UnsupportedRandomAccessException("not seekable", IOException("provider pipe")) to
+                MetadataReadFailure.UnsupportedRandomAccess,
+            UnsupportedOperationException("legacy not seekable") to
                 MetadataReadFailure.UnsupportedRandomAccess,
             IOException("read failed") to MetadataReadFailure.IoError
         )
