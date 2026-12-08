@@ -141,6 +141,21 @@ class Id3v1TrailerLocatorTest {
         )
     }
 
+    @Test(expected = IOException::class)
+    fun propagatesReadFailureInsteadOfReportingNoTrailer() {
+        val source = object : RandomAccessByteSource {
+            override val size: Long = 128
+
+            override fun read(offset: Long, length: Int): ByteArray {
+                throw IOException("temporary document read failure")
+            }
+
+            override fun close() = Unit
+        }
+
+        Id3v1TrailerLocator.locate(source)
+    }
+
     @Test
     fun reportsNotPresentForShortFiles() {
         assertEquals(
