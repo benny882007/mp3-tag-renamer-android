@@ -103,6 +103,16 @@ class SafDocumentRepositoryTest {
 
     @Test
     fun cancellingListMp3CancelsInFlightContentResolverQuery() {
+        assertCancellationDeliveredToProvider()
+    }
+
+    @Config(sdk = [25])
+    @Test
+    fun cancellingListMp3CancelsInFlightLegacyContentResolverQuery() {
+        assertCancellationDeliveredToProvider()
+    }
+
+    private fun assertCancellationDeliveredToProvider() {
         val context = RuntimeEnvironment.getApplication()
         val cancellationProvider = CancellationAwareContentProvider()
         cancellationProvider.attachInfo(
@@ -224,6 +234,15 @@ private class CancellationAwareContentProvider : ContentProvider() {
         selectionArgs: Array<out String>?,
         sortOrder: String?
     ): Cursor = MatrixCursor(projection ?: emptyArray())
+
+    override fun query(
+        uri: Uri,
+        projection: Array<out String>?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+        sortOrder: String?,
+        cancellationSignal: CancellationSignal?
+    ): Cursor = query(uri, projection, Bundle.EMPTY, cancellationSignal)
 
     override fun getType(uri: Uri): String? = null
     override fun insert(uri: Uri, values: ContentValues?): Uri? = null
