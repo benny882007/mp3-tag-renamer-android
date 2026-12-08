@@ -33,7 +33,7 @@ ID3v2 декодируется по маркеру кодировки каждо
 
 ## Сборка
 
-Текущая конфигурация: AGP 9.6.0, Kotlin/Compose Compiler plugin 2.4.20, Gradle 9.8.2, JDK 17, Compose BOM 2026.12.00, compileSdk 37 (minor 1), targetSdk 36, minSdk приложения 24. CI устанавливает Gradle 9.8.2 и Android SDK Platform 37.1 / Build Tools 37.0.0. Gradle Wrapper пока отсутствует — его добавление и проверка checksum остаются задачей этапа стабилизации. Для локальной сборки сейчас нужны установленный Android SDK и Gradle 9.8.2 либо совместимая Android Studio.
+Последняя проверенная CI конфигурация: AGP 9.5.0, Kotlin/Compose Compiler plugin 2.4.10, Gradle 9.6.0, JDK 17, Compose BOM 2026.12.00, compileSdk 37 (minor 1), targetSdk 36, minSdk приложения 24. CI устанавливает Gradle 9.6.0 и Android SDK Platform 37.1 / Build Tools 37.0.0. Gradle Wrapper пока отсутствует — его добавление и проверка checksum остаются задачей этапа стабилизации. Для локальной сборки сейчас нужны установленный Android SDK и Gradle 9.6.0 либо совместимая Android Studio.
 
 ## Текущий статус
 
@@ -43,17 +43,27 @@ ID3v2 декодируется по маркеру кодировки каждо
 - Реализованы независимое чтение ID3v1 и структурное чтение ID3v2.2/2.3/2.4; strict text decoder, per-frame diagnostics и bounded reads.
 - Реализован SAF-backed random-access source; реальная проверка на устройствах и разных SAF providers ещё не выполнена.
 - Resolver, полноценный UI выбора файлов, шаблоны, транслитерация, безопасный writer и batch rename пока не реализованы.
-- Последний подтверждённый CI #129 (commit `c408352`) прошёл успешно: исправление synchsafe fixture для ID3v2.4 и удаление неиспользуемой Jaudiotagger dependency проверены.
+- Последний успешный CI #129 (commit `c408352`) подтвердил исправление synchsafe fixture для ID3v2.4 и удаление неиспользуемой Jaudiotagger dependency. Последующая проба AGP 9.6.0 / Kotlin 2.4.20 завершилась ошибкой разрешения AGP plugin в CI #131; конфигурация возвращена к последней проверенной версии.
 - Текущий план реализации до бета-релиза: [дорожная карта](docs/ROADMAP.md).
 
 Проект пока не является готовым приложением для повседневной обработки музыкальной коллекции.
 ## Стек
 
-- Kotlin
-- Jetpack Compose
-- Android Storage Access Framework (SAF)
-- Собственные fail-closed ID3 readers/scanner; внешняя ID3 writer-библиотека пока не выбрана
-- Локальное хранение профилей и журнала; без сети, рекламы и телеметрии
+| Компонент | Версия / состояние |
+|---|---|
+| Android Gradle Plugin | 9.5.0 (последняя успешная CI конфигурация) |
+| Gradle | 9.6.0 (устанавливается CI; Wrapper ещё не добавлен) |
+| Kotlin / Compose Compiler plugin | 2.4.10 (последняя успешная CI конфигурация) |
+| JDK | 17 |
+| Android SDK | compileSdk 37.1; Build Tools 37.0.0 |
+| Android API | minSdk 24, targetSdk 36 |
+| Compose BOM | 2026.12.00 |
+| Activity Compose | 1.13.0 |
+| JUnit | 4.13.2 |
+| Metadata | Собственные fail-closed ID3 readers/scanner; writer не реализован |
+| Storage | Android SAF; provider/device matrix ещё не проверена |
+
+Версии плагинов и библиотек централизованы в `gradle/libs.versions.toml`. Compose UI/Material3 версии получают из BOM. Jaudiotagger удалён как неиспользуемая зависимость. AGP 9.6.0 / Kotlin 2.4.20 не оставлены: CI #131 не смог разрешить AGP plugin marker. Возврат к предыдущему набору не означает, что новая конфигурация проверена.
 
 ## Безопасность
 
