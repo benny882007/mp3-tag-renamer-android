@@ -1,6 +1,5 @@
 package com.benny882007.mptagrenamer.core.storage
 
-import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.ProviderInfo
@@ -11,9 +10,7 @@ import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
-import android.provider.DocumentsContract.Root
 import android.provider.DocumentsProvider
-import android.test.mock.MockContentResolver
 import java.io.FileNotFoundException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -24,6 +21,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowContentResolver
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -34,7 +32,7 @@ class SafDocumentRepositoryTest {
 
     @Before
     fun setUp() {
-        val context = RuntimeEnvironment.getApplication<Context>()
+        val context = RuntimeEnvironment.getApplication()
         provider = InMemoryDocumentsProvider()
         provider.attachInfo(
             context,
@@ -44,9 +42,8 @@ class SafDocumentRepositoryTest {
                 grantUriPermissions = true
             }
         )
-        val resolver = MockContentResolver().apply {
-            addProvider(AUTHORITY, provider)
-        }
+        val resolver = context.contentResolver
+        ShadowContentResolver.registerProviderInternal(AUTHORITY, provider)
         repository = SafDocumentRepository(resolver)
         treeUri = DocumentsContract.buildTreeDocumentUri(AUTHORITY, ROOT_ID)
     }
