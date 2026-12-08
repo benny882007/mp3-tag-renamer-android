@@ -154,8 +154,52 @@ class Id3RawTagScannerTest {
 
     @Test
     fun rejectsFrameThatRunsPastTagBoundary() {
+        // frame34 stores its frame size at bytes 4..7; the tag header is built afterwards.
         val frame = frame34("TIT2", byteArrayOf(0, 65)).also { it[7] = 0x20 }
         assertTrue(Id3RawTagScanner.scan(tag(4, frame)) is Id3ScanResult.Rejected)
+    }
+
+    @Test
+    fun rejectsTruncatedFrameHeader() {
+        val partialHeader = byteArrayOf(
+            'T'.code.toByte(), 'I'.code.toByte(), 'T'.code.toByte(), '2'.code.toByte(),
+            0, 0, 0
+        )
+        val result = Id3RawTagScanner.scan(tag(4, partialHeader))
+
+        assertTrue(result is Id3ScanResult.Rejected)
+        assertEquals("Truncated frame header", (result as Id3ScanResult.Rejected).reason)
+    }
+
+    @Test
+    fun rejectsInvalidFrameIdentifier() {
+        val result = Id3RawTagScanner.scan(tag(4, frame34("T!T2", byteArrayOf())))
+
+        assertTrue(result is Id3ScanResult.Rejected)
+        assertEquals("Invalid frame identifier", (result as Id3ScanResult.Rejected).reason)
+    }
+
+    @Test
+    fun rejectsV24FrameSizeWithHighBitSet() {
+        val frame = frame34("TIT2", byteArrayOf(0, 65)).also { it[4] = 0x80.toByte() }
+        val result = Id3RawTagScanner.scan(tag(4, frame))
+
+        assertTrue(result is Id3ScanResult.Rejected)
+        assertEquals("Invalid frame size for ID3v2.4", (result as Id3ScanResult.Rejected).reason)
+    }
+
+    @Test
+    fun rejectsV23FrameSizeAboveSupportedIntRange() {
+        val frame = frame34("TIT2", byteArrayOf()).also {
+            it[4] = 0x80.toByte()
+            it[5] = 0
+            it[6] = 0
+            it[7] = 0
+        }
+        val result = Id3RawTagScanner.scan(tag(3, frame))
+
+        assertTrue(result is Id3ScanResult.Rejected)
+        assertEquals("Frame size exceeds supported range", (result as Id3ScanResult.Rejected).reason)
     }
 
     @Test

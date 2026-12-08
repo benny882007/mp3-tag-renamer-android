@@ -5,7 +5,9 @@ package com.benny882007.mptagrenamer.core.metadata
  *
  * The RandomAccessByteSource overload reads only headers and padding in bounded chunks.
  * Frame payloads are skipped by offset and are never copied into memory by this scanner.
- * Absolute offsets are Long so tags located after large leading data remain addressable.
+ * Absolute offsets are Long to keep the raw layout contract safe for large sources. This scanner
+ * currently recognizes only a leading ID3v2 tag at offset zero; it does not search for tags
+ * after arbitrary leading data.
  *
  * This is deliberately not a decoder or writer. Unsupported tag-level features are rejected
  * instead of being normalized or silently discarded.
