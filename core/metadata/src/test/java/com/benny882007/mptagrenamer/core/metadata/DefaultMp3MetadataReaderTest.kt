@@ -39,6 +39,30 @@ class DefaultMp3MetadataReaderTest {
     }
 
     @Test
+    fun preservesUnknownFrameRawRangeWithoutReadingItsPayload() {
+        val rawPayload = ByteArray(64 * 1024) { (it % 251).toByte() }
+        val frames = frame34("APIC", rawPayload) +
+            frame34("TIT2", byteArrayOf(0, 65))
+        val source = RecordingByteArraySource(id3v2Tag(frames = frames))
+
+        val result = read(source) as MetadataReadResult.Success
+        val id3v2 = result.id3v2 as Id3v2ScanOutcome.Found
+        val rawFrame = id3v2.layout.frames.first()
+
+        assertEquals("APIC", rawFrame.id)
+        assertEquals(rawPayload.size, rawFrame.payloadSize)
+        assertEquals(rawFrame.payloadOffset + rawFrame.payloadSize, rawFrame.rawEndOffset)
+        assertTrue(source.reads.none { (offset, length) ->
+            offset < rawFrame.rawEndOffset &&
+                offset + length > rawFrame.payloadOffset
+        })
+
+        // The layout is a source range, not an eagerly buffered payload.
+        assertTrue(source.read(rawFrame.payloadOffset, rawFrame.payloadSize).contentEquals(rawPayload))
+        assertTrue(!source.closed)
+    }
+
+    @Test
     fun retainsValidId3v1WhenId3v2IsUnsupported() {
         val unsupportedV2 = id3v2Tag(flags = 0x80)
         val result = read(ByteArraySource(unsupportedV2 + id3v1Tag()))
@@ -111,6 +135,25 @@ class DefaultMp3MetadataReaderTest {
         override fun read(offset: Long, length: Int): ByteArray {
             require(offset >= 0 && length >= 0)
             require(offset <= size && length.toLong() <= size - offset)
+            return bytes.copyOfRange(offset.toInt(), offset.toInt() + length)
+        }
+
+        override fun close() {
+            closed = true
+        }
+    }
+
+    private class RecordingByteArraySource(
+        private val bytes: ByteArray
+    ) : RandomAccessByteSource {
+        val reads = mutableListOf<Pair<Long, Int>>()
+        var closed = false
+        override val size: Long get() = bytes.size.toLong()
+
+        override fun read(offset: Long, length: Int): ByteArray {
+            require(offset >= 0 && length >= 0)
+            require(offset <= size && length.toLong() <= size - offset)
+            reads += offset to length
             return bytes.copyOfRange(offset.toInt(), offset.toInt() + length)
         }
 
