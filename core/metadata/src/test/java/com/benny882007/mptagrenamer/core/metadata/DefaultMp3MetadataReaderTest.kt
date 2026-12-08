@@ -107,17 +107,12 @@ class DefaultMp3MetadataReaderTest {
         }
     }
 
-    private class ThrowingSource(private val error: RuntimeException) : RandomAccessByteSource {
+    private class ThrowingSource(private val error: Exception) : RandomAccessByteSource {
         override val size: Long = 256
         override fun read(offset: Long, length: Int): ByteArray = throw error
         override fun close() = Unit
     }
 
-    private class ThrowingIoSource(private val error: IOException) : RandomAccessByteSource {
-        override val size: Long = 256
-        override fun read(offset: Long, length: Int): ByteArray = throw error
-        override fun close() = Unit
-    }
 
     private fun runSuspend(block: suspend () -> MetadataReadResult): MetadataReadResult {
         var outcome: Result<MetadataReadResult>? = null
