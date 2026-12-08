@@ -76,6 +76,24 @@ class SafDocumentRepositoryTest {
         )
     }
 
+    @Config(sdk = [25])
+    @Test
+    fun legacyQueryOverloadWorksBeforeAndroidO() = runBlockingTest {
+        provider.addDirectory("albums", ROOT_ID)
+        provider.addFile("legacy-song", "legacy.mp3", "audio/mpeg", "albums", supportsRename = true)
+
+        val documents = repository.listMp3(treeUri)
+
+        assertEquals(listOf("legacy.mp3"), documents.map { it.displayName })
+        val result = repository.rename(documents.single().uri, "renamed.mp3")
+        assertTrue("Expected a successful legacy-API rename, got: $result", result is RenameResult.Renamed)
+        result as RenameResult.Renamed
+        assertEquals(
+            DocumentsContract.buildDocumentUriUsingTree(treeUri, "legacy-song-renamed"),
+            result.updatedUri
+        )
+    }
+
     @Test
     fun renameReturnsProviderUpdatedUriAndActualDisplayName() = runBlockingTest {
         provider.addFile("old-id", "before.mp3", "audio/mpeg", ROOT_ID, supportsRename = true)
