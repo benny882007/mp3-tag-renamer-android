@@ -38,7 +38,7 @@ class SafDocumentRepositoryTest {
             context,
             ProviderInfo().apply {
                 authority = AUTHORITY
-                exported = false
+                exported = true
                 grantUriPermissions = true
             }
         )
