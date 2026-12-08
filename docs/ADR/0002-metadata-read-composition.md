@@ -5,7 +5,7 @@
 
 ## Context
 
-An MP3 may contain both an ID3v2 tag at the beginning and an ID3v1 trailer at the end. The current `MetadataReadResult.Success` contains one `AudioMetadata` and one `Id3Version`, which cannot describe both sources or explain which source supplied a field.
+An MP3 may contain both an ID3v2 tag at the beginning and an ID3v1 trailer at the end. The read result must describe both sources independently and retain enough source-specific information for later resolution.
 
 The project has deliberately not selected a precedence rule between ID3v1 and ID3v2. Choosing one inside the file reader would silently turn an unresolved product decision into parser behavior.
 
@@ -21,7 +21,7 @@ Keep three responsibilities separate:
    - Reject unsupported structures explicitly. Do not normalize or silently skip malformed structures.
 2. **Per-format parsing and decoding**
    - Parse ID3v1 into its format-specific representation.
-   - Parse supported ID3v2 frames into an ID3v2-specific representation, retaining duplicates, order, source frame IDs and decoding diagnostics.
+   - Parse supported ID3v2 text frames into ordered per-frame outcomes, retaining duplicates, source frame IDs and decoding diagnostics alongside the raw layout.
    - Keep ID3v1 and ID3v2 outcomes independent. A malformed/unsupported tag in one location must not erase a valid result from the other location; expose the partial outcome and diagnostic.
 3. **Metadata resolution**
    - Convert parsed tag representations into `AudioMetadata` in a separate resolver.
@@ -47,7 +47,7 @@ The scanner is intentionally metadata-only: it reads bounded headers/padding and
 - The parser can report ID3v1 and ID3v2 together without inventing precedence.
 - Partial success and diagnostics become representable.
 - `AudioMetadata` remains a resolved application-facing model and does not become a lossy container for raw tag details.
-- The existing `MetadataReadResult.Success(metadata, id3Version)` contract will need revision before a concrete reader implementation is added. Repository usage must be checked before changing it.
+- `MetadataReadResult.Success` reports independent ID3v1 and ID3v2 outcomes. A found ID3v2 result retains its raw layout and ordered text-frame outcomes; this is not yet a resolved `AudioMetadata` projection.
 - A future resolver needs explicit tests for precedence, per-field fallback, duplicate frames, empty versus absent values, invalid decoding, and genre mapping.
 
 ## Deferred decisions
