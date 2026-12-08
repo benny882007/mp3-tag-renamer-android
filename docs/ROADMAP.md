@@ -29,7 +29,7 @@
 - [x] Общий `RandomAccessByteSource` и SAF-backed seekable channel source.
 - [x] Базовые unit tests и CI tasks для app assemble, domain и metadata.
 - [x] Raw unknown-frame range regression: fixture helper для ID3v2.4 исправлен на synchsafe frame size; CI #129 прошёл успешно.
-- [ ] Нет полноценного пользовательского потока, SAF document repository implementation, resolver, шаблонов, transliteration engine, writer и безопасного batch rename.
+- [ ] Нет полноценного пользовательского потока, resolver, шаблонов, transliteration engine, writer и безопасного batch rename. SAF repository добавлен как начальная реализация, но ещё не подтверждён provider-интеграционными тестами.
 - [ ] Локальная сборка/проверка на физическом Android устройстве и SD-карте не подтверждена.
 
 ## Зафиксированный стек (2026-12-08)
@@ -44,7 +44,7 @@
 | App API | minSdk 24, targetSdk 36 | Текущие значения app module |
 | Compose BOM | 2026.12.00 | Текущий stable BOM по документации Compose |
 | Activity Compose | 1.13.0 | Зафиксировано в version catalog |
-| JUnit | 4.13.2 | Текущий unit-test runner |
+| JUnit | 4.13.2 | Текущий unit-test runner |\n| Kotlin Coroutines Android | 1.11.0 | Добавлена для IO-dispatching и cancellation в SAF repository; CI #151 подтвердил сборку, storage tests ещё не запускались в CI |
 
 Версии зависимостей Compose UI/Material3 управляются BOM, поэтому отдельные версии им не задаются. Проба AGP 9.6.0 + Kotlin 2.4.20 + Gradle 9.8.2 была отменена: CI #131 не смог разрешить plugin marker `com.android.application:9.6.0`. Эти версии не считаются установленными или совместимыми в проекте. Конфигурация возвращена к последнему успешно проверенному набору; дальнейшее обновление — отдельная задача с обязательным CI и проверкой доступности артефактов.
 
@@ -76,10 +76,10 @@
 
 - [ ] Реализовать выбор одиночных/множественных MP3 и дерева через SAF.
 - [ ] Сохранять persistable URI permissions и восстанавливать выбранные источники после перезапуска.
-- [ ] Реализовать DocumentRepository: перечисление, display name, MIME/extension validation, rename capability и актуальный URI после rename.
+- [x] Начальная реализация `DocumentRepository` в `core:storage`: рекурсивное перечисление SAF tree, MP3 extension/MIME filter, rename capability и возврат URI от `renameDocument`; компиляция подтверждена CI #151.\n- [ ] Покрыть `DocumentRepository` тестовым `DocumentsProvider` и проверить ошибки, изменяющийся URI, отмену и фактическое поведение разных providers.
 - [ ] Проверить provider capabilities: seekable descriptor, size, read-only, rename, delete/create; не считать все SAF providers одинаковыми.
 - [x] Проверить раздельную классификацию SecurityException и неподдерживаемого seekability при открытии SAF source; platform-independent probe tests проходят CI #141. Реальный SAF provider/device test остаётся отдельной задачей.
-- [ ] Рекурсивное перечисление с отменой, ограничением параллелизма и обработкой недоступных файлов.
+- [x] Базовое рекурсивное перечисление SAF tree с visited-ID guard, `Dispatchers.IO` и cancellation checks между запросами/строками; compilation подтверждена CI #151.\n- [ ] Проверить отмену при блокирующем provider query, ограничить объём памяти/параллелизм и определить поведение при частично недоступных каталогах.
 - [ ] Не держать открытыми descriptors для всей коллекции; закрывать source через `use` на границе операции.
 - [ ] Разделить ошибки доступа, исчезнувшего документа, неподдерживаемого random access, I/O и повреждённого файла.
 - [ ] Instrumented tests или ручной device test для Downloads, внутренней памяти и SD-карты на нескольких provider implementations.
@@ -185,7 +185,7 @@ MusicBrainz, Cover Art Archive и AcoustID остаются необязател
 
 | Дата | Изменение / проверка |
 |---|---|
-| 2026-12-08 | CI #149 (run `47978687615`, commit `b10bbe2`) успешно подтвердил propagation IOException из ID3v1 trailer locator, Gradle Wrapper integrity checks, APK assembly и domain/metadata unit tests. |\n| 2026-12-08 | Повторный аудит ID3v1/ID3v2 не выявил дополнительных подтверждённых дефектов в проверенных границах. Открытыми оставлены text-reader edge cases, общая семантика partial I/O failures, dependency graph audit, fixture/support matrix и обновление technical research. |\n| 2026-12-08 | CI #143 (run `47973033659`, commit `d3279ca`) успешно подтвердил перенос `UnsupportedRandomAccessException` в общий metadata-контракт. CI #144 (run `47973726162`, commit `11aa4a5`) успешно подтвердил исправление SAF probe: только явный `UnsupportedOperationException` классифицируется как неподдерживаемый random access; `IOException` сохраняется без подмены. |
+| 2026-12-08 | CI #151 (run `47979873656`, commit `d1961a7`) успешно подтвердил компиляцию начального SAF repository и сборку APK; исправлены типы `FLAG_SUPPORTS_RENAME` и сохранено распространение `CancellationException`. CI ещё не запускает `core:storage` tests. |\n| 2026-12-08 | Workflow обновлён: добавлена задача `:core:storage:testDebugUnitTest`. Коммит `9fb29ca`; на момент обновления новый run для него не появился, поэтому запуск storage tests ещё не подтверждён. |\n| 2026-12-08 | CI #150 (run `47979485286`, commit `07d0cce`) завершился failure из-за сравнения `Long` с `Int` у `FLAG_SUPPORTS_RENAME`; исправление подтверждено следующим успешным CI #151. |\n| 2026-12-08 | CI #149 (run `47978687615`, commit `b10bbe2`) успешно подтвердил propagation IOException из ID3v1 trailer locator, Gradle Wrapper integrity checks, APK assembly и domain/metadata unit tests. |\n| 2026-12-08 | Повторный аудит ID3v1/ID3v2 не выявил дополнительных подтверждённых дефектов в проверенных границах. Открытыми оставлены text-reader edge cases, общая семантика partial I/O failures, dependency graph audit, fixture/support matrix и обновление technical research. |\n| 2026-12-08 | CI #143 (run `47973033659`, commit `d3279ca`) успешно подтвердил перенос `UnsupportedRandomAccessException` в общий metadata-контракт. CI #144 (run `47973726162`, commit `11aa4a5`) успешно подтвердил исправление SAF probe: только явный `UnsupportedOperationException` классифицируется как неподдерживаемый random access; `IOException` сохраняется без подмены. |
 | 2026-12-08 | CI #145 (run `47975561402`, commit `4c15860`) успешно подтвердил ограничение APEv2 item count (16 384) до обхода таблицы элементов и fail-closed тест для чрезмерного количества. |
 | 2026-12-08 | Добавлен Gradle Wrapper 9.6.0: POSIX/Windows scripts и JAR из репозитория Gradle, `distributionSha256Sum` закреплён по официальному release-checksum. CI #147 подтвердил сборку и тесты; CI #148 (run `47977850270`, commit `0b17674`) дополнительно подтвердил проверку JAR SHA-256 до первого запуска Wrapper. |
 | 2026-12-08 | Аудит подтвердил, что `core:domain` и его тесты не используют Android API. Перевод на Kotlin/JVM отложен: текущая связка KGP 2.4.10 / AGP 9.5.0 / Gradle 9.6.0 выходит за пределы полностью поддерживаемой таблицы совместимости KGP, а измеренного выигрыша пока нет. |
