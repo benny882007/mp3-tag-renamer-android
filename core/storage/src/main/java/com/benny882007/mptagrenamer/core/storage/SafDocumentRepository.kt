@@ -2,6 +2,7 @@ package com.benny882007.mptagrenamer.core.storage
 
 import android.content.ContentResolver
 import android.net.Uri
+import android.os.Build
 import android.provider.DocumentsContract
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -15,6 +16,8 @@ import kotlinx.coroutines.withContext
  * SAF tree implementation. Provider queries run on Dispatchers.IO; cancellation is
  * checked between directory queries and rows. No descriptor is retained by this class.
  *
+ * API 26 introduced the Bundle-based DocumentsProvider query contract. Use it on
+ * Android O and newer; older Android versions still require the legacy query overload.
  * Provider-specific rename failures are not guessed to be name conflicts: providers
  * do not expose one portable conflict exception through DocumentsContract.
  */
@@ -37,7 +40,7 @@ class SafDocumentRepository(
             if (!visited.add(parentId)) continue
 
             val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentId)
-            val cursor = contentResolver.query(childrenUri, CHILD_PROJECTION, null, null, null)
+            val cursor = query(childrenUri, CHILD_PROJECTION)
                 ?: throw FileNotFoundException("The document provider returned no child cursor")
 
             cursor.use {
@@ -111,9 +114,15 @@ class SafDocumentRepository(
             }
         }
 
+    private fun query(uri: Uri, projection: Array<String>) =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            contentResolver.query(uri, projection, android.os.Bundle.EMPTY, null)
+        } else {
+            contentResolver.query(uri, projection, null, null, null)
+        }
+
     private fun queryDocument(uri: Uri): DocumentInfo? {
-        val cursor = contentResolver.query(uri, DOCUMENT_PROJECTION, null, null, null)
-            ?: return null
+        val cursor = query(uri, DOCUMENT_PROJECTION) ?: return null
         cursor.use {
             if (!it.moveToFirst()) return null
             val nameColumn = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
