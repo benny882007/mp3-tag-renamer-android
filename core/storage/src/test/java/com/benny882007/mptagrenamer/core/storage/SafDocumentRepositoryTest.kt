@@ -144,6 +144,20 @@ class SafDocumentRepositoryTest {
     }
 
     @Test
+    fun inaccessibleNestedDirectoryFailsListingInsteadOfReturningPartialResults() = runBlockingTest {
+        provider.addFile("visible-song", "visible.mp3", "audio/mpeg", ROOT_ID, supportsRename = true)
+        provider.addDirectory("restricted", ROOT_ID)
+        provider.inaccessibleDirectoryIds += "restricted"
+
+        try {
+            repository.listMp3(treeUri)
+            throw AssertionError("Expected inaccessible child directory to fail the whole listing")
+        } catch (expected: SecurityException) {
+            assertEquals("restricted", expected.message)
+        }
+    }
+
+    @Test
     fun cancellationClosesCursorReturnedByNonCooperativeDocumentsProvider() {
         provider.blockChildQuery = true
         val scope = CoroutineScope(Dispatchers.Default)
@@ -285,6 +299,7 @@ private class InMemoryDocumentsProvider : DocumentsProvider() {
     )
 
     var normalizeRenamedNames: Boolean = false
+    val inaccessibleDirectoryIds = mutableSetOf<String>()
     var blockChildQuery: Boolean = false
     val childQueryStarted = CountDownLatch(1)
     val releaseChildQuery = CountDownLatch(1)
@@ -306,6 +321,9 @@ private class InMemoryDocumentsProvider : DocumentsProvider() {
         sortOrder: String?
     ): Cursor {
         if (parentDocumentId !in entries) throw FileNotFoundException(parentDocumentId)
+        if (parentDocumentId in inaccessibleDirectoryIds) {
+            throw SecurityException(parentDocumentId)
+        }
         if (blockChildQuery) {
             childQueryStarted.countDown()
             releaseChildQuery.await(5, TimeUnit.SECONDS)
