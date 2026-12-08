@@ -1,0 +1,207 @@
+package com.benny882007.mptagrenamer.core.storage
+
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.Context
+import android.content.pm.ProviderInfo
+import android.database.Cursor
+import android.database.MatrixCursor
+import android.net.Uri
+import android.os.CancellationSignal
+import android.os.ParcelFileDescriptor
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
+import android.provider.DocumentsContract.Root
+import android.provider.DocumentsProvider
+import android.test.mock.MockContentResolver
+import java.io.FileNotFoundException
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class SafDocumentRepositoryTest {
+    private lateinit var provider: InMemoryDocumentsProvider
+    private lateinit var repository: SafDocumentRepository
+    private lateinit var treeUri: Uri
+
+    @Before
+    fun setUp() {
+        val context = RuntimeEnvironment.getApplication<Context>()
+        provider = InMemoryDocumentsProvider()
+        provider.attachInfo(
+            context,
+            ProviderInfo().apply {
+                authority = AUTHORITY
+                exported = false
+                grantUriPermissions = true
+            }
+        )
+        val resolver = MockContentResolver().apply {
+            addProvider(AUTHORITY, provider)
+        }
+        repository = SafDocumentRepository(resolver)
+        treeUri = DocumentsContract.buildTreeDocumentUri(AUTHORITY, ROOT_ID)
+    }
+
+    @Test
+    fun listMp3RecursivelyFiltersFilesAndReportsRenameCapability() = runBlockingTest {
+        provider.addDirectory("albums", ROOT_ID)
+        provider.addFile("song-a", "A.MP3", "audio/mpeg", "albums", supportsRename = true)
+        provider.addFile("cover", "cover.jpg", "image/jpeg", "albums", supportsRename = true)
+        provider.addFile("song-b", "B.mp3", null, ROOT_ID, supportsRename = false)
+        provider.addFile("wrong-mime", "not-audio.mp3", "audio/flac", ROOT_ID, supportsRename = true)
+
+        val documents = repository.listMp3(treeUri)
+
+        assertEquals(listOf("B.mp3", "A.MP3"), documents.map { it.displayName })
+        assertFalse(documents.first { it.displayName == "B.mp3" }.canRename)
+        assertTrue(documents.first { it.displayName == "A.MP3" }.canRename)
+        assertEquals(
+            DocumentsContract.buildDocumentUriUsingTree(treeUri, "song-a"),
+            documents.first { it.displayName == "A.MP3" }.uri
+        )
+    }
+
+    @Test
+    fun renameReturnsProviderUpdatedUriAndActualDisplayName() = runBlockingTest {
+        provider.addFile("old-id", "before.mp3", "audio/mpeg", ROOT_ID, supportsRename = true)
+        provider.normalizeRenamedNames = true
+        val oldUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, "old-id")
+
+        val result = repository.rename(oldUri, "after.mp3")
+
+        assertTrue(result is RenameResult.Renamed)
+        result as RenameResult.Renamed
+        assertEquals(DocumentsContract.buildDocumentUriUsingTree(treeUri, "old-id-renamed"), result.updatedUri)
+        assertEquals("after.mp3 (provider)", result.actualDisplayName)
+    }
+
+    private fun runBlockingTest(block: suspend () -> Unit) {
+        kotlinx.coroutines.runBlocking { block() }
+    }
+
+    private companion object {
+        const val AUTHORITY = "com.benny882007.mptagrenamer.test.documents"
+        const val ROOT_ID = "root"
+    }
+}
+
+private class InMemoryDocumentsProvider : DocumentsProvider() {
+    private data class Entry(
+        val id: String,
+        var name: String,
+        val mimeType: String,
+        val parentId: String?,
+        val flags: Long
+    )
+
+    private val entries = linkedMapOf(
+        "root" to Entry(
+            id = "root",
+            name = "Root",
+            mimeType = Document.MIME_TYPE_DIR,
+            parentId = null,
+            flags = Document.FLAG_DIR_SUPPORTS_CREATE.toLong()
+        )
+    )
+
+    var normalizeRenamedNames: Boolean = false
+
+    override fun onCreate(): Boolean = true
+
+    override fun queryRoots(projection: Array<out String>?): Cursor =
+        MatrixCursor(projection ?: emptyArray())
+
+    override fun queryDocument(documentId: String, projection: Array<out String>?): Cursor {
+        val entry = entries[documentId] ?: throw FileNotFoundException(documentId)
+        return cursor(projection, entry)
+    }
+
+    override fun queryChildDocuments(
+        parentDocumentId: String,
+        projection: Array<out String>?,
+        sortOrder: String?
+    ): Cursor {
+        if (parentDocumentId !in entries) throw FileNotFoundException(parentDocumentId)
+        return MatrixCursor(projection ?: CHILD_COLUMNS).apply {
+            entries.values.filter { it.parentId == parentDocumentId }.forEach { entry ->
+                addRow(rowFor(projection ?: CHILD_COLUMNS, entry))
+            }
+        }
+    }
+
+    override fun openDocument(
+        documentId: String,
+        mode: String,
+        signal: CancellationSignal?
+    ): ParcelFileDescriptor = throw FileNotFoundException(documentId)
+
+    override fun renameDocument(documentId: String, displayName: String): String {
+        val entry = entries.remove(documentId) ?: throw FileNotFoundException(documentId)
+        val newId = "$documentId-renamed"
+        entry.name = if (normalizeRenamedNames) "$displayName (provider)" else displayName
+        entries[newId] = entry.copy(id = newId, name = entry.name)
+        return newId
+    }
+
+    fun addDirectory(id: String, parentId: String) {
+        entries[id] = Entry(
+            id = id,
+            name = id,
+            mimeType = Document.MIME_TYPE_DIR,
+            parentId = parentId,
+            flags = Document.FLAG_DIR_SUPPORTS_CREATE.toLong()
+        )
+    }
+
+    fun addFile(
+        id: String,
+        name: String,
+        mimeType: String?,
+        parentId: String,
+        supportsRename: Boolean
+    ) {
+        entries[id] = Entry(
+            id = id,
+            name = name,
+            mimeType = mimeType ?: "application/octet-stream",
+            parentId = parentId,
+            flags = if (supportsRename) Document.FLAG_SUPPORTS_RENAME.toLong() else 0L
+        )
+    }
+
+    private fun cursor(projection: Array<out String>?, entry: Entry): Cursor {
+        val columns = projection ?: CHILD_COLUMNS
+        return MatrixCursor(columns).apply {
+            addRow(rowFor(columns, entry))
+        }
+    }
+
+    private fun rowFor(columns: Array<out String>, entry: Entry): Array<Any?> =
+        columns.map { column ->
+            when (column) {
+                Document.COLUMN_DOCUMENT_ID -> entry.id
+                Document.COLUMN_DISPLAY_NAME -> entry.name
+                Document.COLUMN_MIME_TYPE -> entry.mimeType
+                Document.COLUMN_FLAGS -> entry.flags
+                else -> null
+            }
+        }.toTypedArray()
+
+    private companion object {
+        val CHILD_COLUMNS = arrayOf(
+            Document.COLUMN_DOCUMENT_ID,
+            Document.COLUMN_DISPLAY_NAME,
+            Document.COLUMN_MIME_TYPE,
+            Document.COLUMN_FLAGS
+        )
+    }
+}
