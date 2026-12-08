@@ -33,7 +33,7 @@ ID3v2 декодируется по маркеру кодировки каждо
 
 ## Сборка
 
-Последняя проверенная CI конфигурация (CI #145): AGP 9.5.0, Kotlin/Compose Compiler plugin 2.4.10, Gradle 9.6.0, JDK 17, Compose BOM 2026.12.00, compileSdk 37 (minor 1), targetSdk 36, minSdk приложения 24. CI устанавливает Gradle 9.6.0 и Android SDK Platform 37.1 / Build Tools 37.0.0. Gradle Wrapper 9.6.0 добавлен с SHA-256 pin для дистрибутива и проверкой SHA-256 wrapper JAR в CI. Для локальной сборки нужны JDK 17 и Android SDK; Gradle загружается Wrapper-ом.
+Последняя проверенная CI конфигурация (CI #145): AGP 9.5.0, Kotlin/Compose Compiler plugin 2.4.10, Gradle 9.6.0, JDK 17, Compose BOM 2026.12.00, compileSdk 37 (minor 1), targetSdk 36, minSdk приложения 24. CI устанавливает Gradle 9.6.0 и Android SDK Platform 37.1 / Build Tools 37.0.0. Gradle Wrapper 9.6.0 проверен CI #147 (run `47976218437`): дистрибутив закреплён по SHA-256, wrapper JAR проверяется до первого запуска Wrapper. Для локальной сборки нужны JDK 17 и Android SDK; Gradle загружается Wrapper-ом.
 
 ## Текущий статус
 
