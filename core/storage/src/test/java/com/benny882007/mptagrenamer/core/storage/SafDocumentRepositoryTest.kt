@@ -38,10 +38,9 @@ class SafDocumentRepositoryTest {
             context,
             ProviderInfo().apply {
                 authority = AUTHORITY
-                exported = false
+                exported = true
                 grantUriPermissions = true
-                readPermission = "android.permission.MANAGE_DOCUMENTS"
-                writePermission = "android.permission.MANAGE_DOCUMENTS"
+                permission = "android.permission.MANAGE_DOCUMENTS"
             }
         )
         val resolver = context.contentResolver
