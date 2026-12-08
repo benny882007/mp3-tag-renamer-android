@@ -1,0 +1,132 @@
+package com.benny882007.mptagrenamer.core.metadata
+
+import java.io.IOException
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.startCoroutine
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class DefaultMp3MetadataReaderTest {
+
+    @Test
+    fun returnsBothTagResultsWithoutMergingThem() {
+        val source = ByteArraySource(id3v2Tag() + id3v1Tag())
+        val result = read(source) as MetadataReadResult.Success
+
+        assertTrue(result.id3v1 is Id3v1TagReadResult.Found)
+        assertTrue(result.id3v2 is Id3v2ScanOutcome.Found)
+        assertEquals(
+            listOf("TIT2"),
+            (result.id3v2 as Id3v2ScanOutcome.Found).layout.frames.map { it.id }
+        )
+        assertFalse(source.closed)
+    }
+
+    @Test
+    fun retainsValidId3v1WhenId3v2IsUnsupported() {
+        val unsupportedV2 = id3v2Tag(flags = 0x80)
+        val result = read(ByteArraySource(unsupportedV2 + id3v1Tag()))
+            as MetadataReadResult.Success
+
+        assertTrue(result.id3v1 is Id3v1TagReadResult.Found)
+        assertTrue(result.id3v2 is Id3v2ScanOutcome.Unsupported)
+    }
+
+    @Test
+    fun reportsBothTagsAbsentWhenNeitherIsPresent() {
+        val result = read(ByteArraySource(ByteArray(256))) as MetadataReadResult.Success
+
+        assertEquals(Id3v1TagReadResult.NotPresent, result.id3v1)
+        assertEquals(Id3v2ScanOutcome.NotPresent, result.id3v2)
+    }
+
+    @Test
+    fun classifiesAccessAndRandomAccessFailures() {
+        val cases = listOf(
+            SecurityException("denied") to MetadataReadFailure.AccessDenied,
+            UnsupportedOperationException("not seekable") to
+                MetadataReadFailure.UnsupportedRandomAccess,
+            IOException("read failed") to MetadataReadFailure.IoError
+        )
+
+        cases.forEach { (error, expected) ->
+            val result = read(ThrowingSource(error)) as MetadataReadResult.Failure
+            assertEquals(expected, result.reason)
+        }
+    }
+
+    private fun read(source: RandomAccessByteSource): MetadataReadResult =
+        runSuspend { DefaultMp3MetadataReader().read(source) }
+
+    private fun id3v2Tag(flags: Int = 0): ByteArray {
+        val payload = frame34("TIT2", byteArrayOf(0, 65))
+        val size = payload.size
+        return byteArrayOf(
+            'I'.code.toByte(), 'D'.code.toByte(), '3'.code.toByte(),
+            4, 0, flags.toByte(),
+            ((size ushr 21) and 0x7f).toByte(),
+            ((size ushr 14) and 0x7f).toByte(),
+            ((size ushr 7) and 0x7f).toByte(),
+            (size and 0x7f).toByte()
+        ) + payload
+    }
+
+    private fun frame34(id: String, payload: ByteArray): ByteArray {
+        val size = payload.size
+        return id.toByteArray(Charsets.US_ASCII) + byteArrayOf(
+            ((size ushr 24) and 0xff).toByte(),
+            ((size ushr 16) and 0xff).toByte(),
+            ((size ushr 8) and 0xff).toByte(),
+            (size and 0xff).toByte(),
+            0,
+            0
+        ) + payload
+    }
+
+    private fun id3v1Tag(): ByteArray = ByteArray(128).apply {
+        this[0] = 'T'.code.toByte()
+        this[1] = 'A'.code.toByte()
+        this[2] = 'G'.code.toByte()
+    }
+
+    private class ByteArraySource(private val bytes: ByteArray) : RandomAccessByteSource {
+        var closed = false
+        override val size: Long get() = bytes.size.toLong()
+
+        override fun read(offset: Long, length: Int): ByteArray {
+            require(offset >= 0 && length >= 0)
+            require(offset <= size && length.toLong() <= size - offset)
+            return bytes.copyOfRange(offset.toInt(), offset.toInt() + length)
+        }
+
+        override fun close() {
+            closed = true
+        }
+    }
+
+    private class ThrowingSource(private val error: RuntimeException) : RandomAccessByteSource {
+        override val size: Long = 256
+        override fun read(offset: Long, length: Int): ByteArray = throw error
+        override fun close() = Unit
+    }
+
+    private class ThrowingIoSource(private val error: IOException) : RandomAccessByteSource {
+        override val size: Long = 256
+        override fun read(offset: Long, length: Int): ByteArray = throw error
+        override fun close() = Unit
+    }
+
+    private fun runSuspend(block: suspend () -> MetadataReadResult): MetadataReadResult {
+        var outcome: Result<MetadataReadResult>? = null
+        block.startCoroutine(object : Continuation<MetadataReadResult> {
+            override val context = EmptyCoroutineContext
+            override fun resumeWith(result: Result<MetadataReadResult>) {
+                outcome = result
+            }
+        })
+        return checkNotNull(outcome).getOrThrow()
+    }
+}
