@@ -1,0 +1,150 @@
+package com.benny882007.mptagrenamer.core.storage
+
+import android.content.ContentResolver
+import android.net.Uri
+import android.provider.DocumentsContract
+import android.database.Cursor
+import java.io.FileNotFoundException
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+
+/**
+ * SAF tree implementation. Provider queries run on Dispatchers.IO; cancellation is
+ * checked between directory queries and rows. No descriptor is retained by this class.
+ *
+ * Provider-specific rename failures are not guessed to be name conflicts: providers
+ * do not expose one portable conflict exception through DocumentsContract.
+ */
+class SafDocumentRepository(
+    private val contentResolver: ContentResolver
+) : DocumentRepository {
+
+    override suspend fun listMp3(treeUri: Uri): List<Mp3Document> = withContext(Dispatchers.IO) {
+        require(DocumentsContract.isTreeUri(treeUri)) { "A SAF tree URI is required" }
+
+        val rootDocumentId = DocumentsContract.getTreeDocumentId(treeUri)
+        val pending = ArrayDeque<String>()
+        val visited = HashSet<String>()
+        val result = ArrayList<Mp3Document>()
+        pending.addLast(rootDocumentId)
+
+        while (pending.isNotEmpty()) {
+            currentCoroutineContext().ensureActive()
+            val parentId = pending.removeFirst()
+            if (!visited.add(parentId)) continue
+
+            val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentId)
+            val cursor = contentResolver.query(childrenUri, CHILD_PROJECTION, null, null, null)
+                ?: throw FileNotFoundException("The document provider returned no child cursor")
+
+            cursor.use {
+                val idColumn = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                val nameColumn = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                val mimeColumn = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
+                val flagsColumn = it.getColumnIndex(DocumentsContract.Document.COLUMN_FLAGS)
+
+                while (it.moveToNext()) {
+                    currentCoroutineContext().ensureActive()
+                    val documentId = it.getString(idColumn)
+                        ?: throw IOException("The document provider returned an empty document ID")
+                    val displayName = it.getString(nameColumn)
+                    val mimeType = it.getString(mimeColumn)
+
+                    if (mimeType == DocumentsContract.Document.MIME_TYPE_DIR) {
+                        pending.addLast(documentId)
+                    } else if (Mp3DocumentFilter.accepts(displayName, mimeType)) {
+                        val flags = if (flagsColumn >= 0 && !it.isNull(flagsColumn)) {
+                            it.getLong(flagsColumn)
+                        } else {
+                            0L
+                        }
+                        result += Mp3Document(
+                            uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId),
+                            displayName = displayName!!,
+                            canRename = (flags and DocumentsContract.Document.FLAG_SUPPORTS_RENAME) != 0L
+                        )
+                    }
+                }
+            }
+        }
+        result
+    }
+
+    override suspend fun rename(documentUri: Uri, newDisplayName: String): RenameResult =
+        withContext(Dispatchers.IO) {
+            if (!isValidDisplayName(newDisplayName)) {
+                return@withContext RenameResult.Failed("Invalid document name")
+            }
+
+            try {
+                val current = queryDocument(documentUri)
+                    ?: return@withContext RenameResult.Failed("Document is no longer available")
+                if ((current.flags and DocumentsContract.Document.FLAG_SUPPORTS_RENAME) == 0L) {
+                    return@withContext RenameResult.Unsupported
+                }
+
+                val updatedUri = DocumentsContract.renameDocument(
+                    contentResolver,
+                    documentUri,
+                    newDisplayName
+                ) ?: return@withContext RenameResult.Unsupported
+
+                // A provider may normalize the requested name. Refresh best-effort;
+                // never report failure after renameDocument has already succeeded.
+                val actualName = try {
+                    queryDocument(updatedUri)?.displayName ?: newDisplayName
+                } catch (_: Exception) {
+                    newDisplayName
+                }
+                RenameResult.Renamed(updatedUri, actualName)
+            } catch (error: SecurityException) {
+                RenameResult.Failed("Access denied")
+            } catch (error: UnsupportedOperationException) {
+                RenameResult.Unsupported
+            } catch (error: IOException) {
+                RenameResult.Failed("Document provider I/O error")
+            }
+        }
+
+    private fun queryDocument(uri: Uri): DocumentInfo? {
+        val cursor = contentResolver.query(uri, DOCUMENT_PROJECTION, null, null, null)
+            ?: return null
+        cursor.use {
+            if (!it.moveToFirst()) return null
+            val nameColumn = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+            val flagsColumn = it.getColumnIndex(DocumentsContract.Document.COLUMN_FLAGS)
+            return DocumentInfo(
+                displayName = it.getString(nameColumn) ?: "",
+                flags = if (flagsColumn >= 0 && !it.isNull(flagsColumn)) it.getLong(flagsColumn) else 0L
+            )
+        }
+    }
+
+    private fun isValidDisplayName(name: String): Boolean =
+        name.isNotBlank() &&
+            name != "." &&
+            name != ".." &&
+            name.none { it == '/' || it == '\\' || it == '\u0000' }
+
+    private data class DocumentInfo(
+        val displayName: String,
+        val flags: Long
+    )
+
+    private companion object {
+        val CHILD_PROJECTION = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+            DocumentsContract.Document.COLUMN_FLAGS
+        )
+        val DOCUMENT_PROJECTION = arrayOf(
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_FLAGS
+        )
+    }
+}
