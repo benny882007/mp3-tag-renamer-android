@@ -1,5 +1,6 @@
 package com.benny882007.mptagrenamer.core.metadata
 
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -105,6 +106,51 @@ class Id3TextFrameReaderTest {
 
             assertTrue(result is Id3TextFrameOutcome.Unsupported)
             assertTrue((result as Id3TextFrameOutcome.Unsupported).reason.contains("transformation"))
+        }
+    }
+
+    @Test
+    fun skipsNonTextFrameWithoutReadingItsPayload() {
+        val bytes = tag(
+            4,
+            frame34(4, "APIC", ByteArray(64) { 0x55 }) +
+                frame34(4, "TIT2", byteArrayOf(3, 65))
+        )
+        val source = RecordingSource(bytes)
+        val layout = (Id3RawTagScanner.scan(source) as Id3ScanResult.Valid).layout
+        source.reads.clear()
+
+        val result = Id3TextFrameReader.read(source, layout)
+
+        assertEquals(
+            listOf(Id3TextFrameOutcome.Decoded(
+                Id3DecodedTextFrame("TIT2", layout.frames[1].headerOffset, listOf("A"))
+            )),
+            result
+        )
+        assertTrue(source.reads.none { (offset, _) ->
+            offset == layout.frames[0].payloadOffset
+        })
+    }
+
+    @Test
+    fun propagatesIoFailureWhenReadingTextPayload() {
+        val bytes = tag(4, frame34(4, "TIT2", byteArrayOf(3, 65)))
+        val layoutSource = ByteArraySource(bytes)
+        val layout = (Id3RawTagScanner.scan(layoutSource) as Id3ScanResult.Valid).layout
+        val payloadOffset = layout.frames.single().payloadOffset
+        val failingSource = object : ByteArraySource(bytes) {
+            override fun read(offset: Long, length: Int): ByteArray {
+                if (offset == payloadOffset) throw IOException("simulated payload read failure")
+                return super.read(offset, length)
+            }
+        }
+
+        try {
+            Id3TextFrameReader.read(failingSource, layout)
+            throw AssertionError("Expected IOException")
+        } catch (expected: IOException) {
+            assertEquals("simulated payload read failure", expected.message)
         }
     }
 
