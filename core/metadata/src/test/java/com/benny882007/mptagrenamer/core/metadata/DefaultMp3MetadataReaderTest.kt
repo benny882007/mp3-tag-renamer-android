@@ -12,17 +12,30 @@ import org.junit.Test
 class DefaultMp3MetadataReaderTest {
 
     @Test
-    fun returnsBothTagResultsWithoutMergingThem() {
+    fun returnsBothTagResultsAndDecodedTextWithoutMergingThem() {
         val source = ByteArraySource(id3v2Tag() + id3v1Tag())
         val result = read(source) as MetadataReadResult.Success
 
         assertTrue(result.id3v1 is Id3v1TagReadResult.Found)
-        assertTrue(result.id3v2 is Id3v2ScanOutcome.Found)
-        assertEquals(
-            listOf("TIT2"),
-            (result.id3v2 as Id3v2ScanOutcome.Found).layout.frames.map { it.id }
-        )
+        val id3v2 = result.id3v2 as Id3v2ScanOutcome.Found
+        assertEquals(listOf("TIT2"), id3v2.layout.frames.map { it.id })
+        val decoded = id3v2.textFrames.single() as Id3TextFrameOutcome.Decoded
+        assertEquals("TIT2", decoded.frame.id)
+        assertEquals(listOf("A"), decoded.frame.values)
         assertFalse(source.closed)
+    }
+
+    @Test
+    fun keepsPerFrameDecodingFailureAlongsideValidTextFrames() {
+        val frames = frame34("TIT2", byteArrayOf(0, 65)) +
+            frame34("TPE1", byteArrayOf(5, 66))
+        val result = read(ByteArraySource(id3v2Tag(frames = frames))) as MetadataReadResult.Success
+        val id3v2 = result.id3v2 as Id3v2ScanOutcome.Found
+
+        assertEquals(listOf("TIT2", "TPE1"), id3v2.layout.frames.map { it.id })
+        assertTrue(id3v2.textFrames[0] is Id3TextFrameOutcome.Decoded)
+        assertTrue(id3v2.textFrames[1] is Id3TextFrameOutcome.Unsupported)
+        assertEquals(2, id3v2.textFrames.size)
     }
 
     @Test
@@ -61,9 +74,8 @@ class DefaultMp3MetadataReaderTest {
     private fun read(source: RandomAccessByteSource): MetadataReadResult =
         runSuspend { DefaultMp3MetadataReader().read(source) }
 
-    private fun id3v2Tag(flags: Int = 0): ByteArray {
-        val payload = frame34("TIT2", byteArrayOf(0, 65))
-        val size = payload.size
+    private fun id3v2Tag(flags: Int = 0, frames: ByteArray = frame34("TIT2", byteArrayOf(0, 65))): ByteArray {
+        val size = frames.size
         return byteArrayOf(
             'I'.code.toByte(), 'D'.code.toByte(), '3'.code.toByte(),
             4, 0, flags.toByte(),
@@ -71,7 +83,7 @@ class DefaultMp3MetadataReaderTest {
             ((size ushr 14) and 0x7f).toByte(),
             ((size ushr 7) and 0x7f).toByte(),
             (size and 0x7f).toByte()
-        ) + payload
+        ) + frames
     }
 
     private fun frame34(id: String, payload: ByteArray): ByteArray {
@@ -112,7 +124,6 @@ class DefaultMp3MetadataReaderTest {
         override fun read(offset: Long, length: Int): ByteArray = throw error
         override fun close() = Unit
     }
-
 
     private fun runSuspend(block: suspend () -> MetadataReadResult): MetadataReadResult {
         var outcome: Result<MetadataReadResult>? = null
