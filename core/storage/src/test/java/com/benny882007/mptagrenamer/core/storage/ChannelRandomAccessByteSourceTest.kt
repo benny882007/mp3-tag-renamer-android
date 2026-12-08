@@ -1,5 +1,6 @@
 package com.benny882007.mptagrenamer.core.storage
 
+import com.benny882007.mptagrenamer.core.metadata.UnsupportedRandomAccessException
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
