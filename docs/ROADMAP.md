@@ -53,11 +53,11 @@
 **Цель:** сделать уже написанное компактным, предсказуемым, проверяемым и готовым к расширению.
 
 - [x] Получить успешный CI после исправления v2.4 test fixture; CI #129 прошёл, включая регрессионный тест unknown-frame raw range.
-- [ ] Проверить scanner boundaries, synchsafe arithmetic, overflow, truncated header/payload, frame count cap, padding и все tag-level unsupported flags для v2.2/v2.3/v2.4.
-- [ ] Проверить raw layout contract: offsets относятся к исходному source; lifetime source документирован; неизвестные/нетекстовые кадры остаются доступными без eager allocation.
-- [ ] Проверить все frame flags: статусные биты не должны теряться; transformed payload не декодируется как обычный текст.
+- [x] Проверить scanner boundaries, synchsafe arithmetic, overflow, truncated header/payload, frame count cap, padding, version-specific header flags и reserved frame flags для v2.2/v2.3/v2.4; regression tests `Id3RawTagScannerTest` проходят CI #149.
+- [x] Проверить raw layout contract: offsets относятся к исходному source; lifetime source документирован; неизвестные/нетекстовые кадры остаются доступными без eager allocation. Подтверждено тестами source ownership и raw unknown-frame range.
+- [x] Проверить frame flags: разрешённые status/format bits сохраняются в raw layout, reserved bits отклоняются, transformed payload не декодируется как обычный текст; scanner/reader tests проходят CI #149.
 - [ ] Проверить text reader: лимит до allocation, нулевой/минимальный payload, неизвестные T* IDs, TXX/TXXX description/value, дубликаты и порядок.
-- [ ] Проверить ID3v1 locator на APEv2/Lyrics3v2, malformed layouts, канонический EOF trailer и нестандартный trailer ordering.
+- [x] Проверить ID3v1 locator на APEv2/Lyrics3v2, malformed layouts, канонический EOF trailer и нестандартный trailer ordering; excessive APEv2 item count ограничен до обхода.
 - [ ] Проверить классификацию IOException, EOFException, SecurityException и неподдерживаемого random access; partial tag result не должен терять другой тег.
 - [x] Общий `UnsupportedRandomAccessException` перенесён в `core:metadata`; reader распознаёт его до общего IOException, storage не требует обратной зависимости.
 - [ ] Удалить неиспользуемые зависимости; Jaudiotagger удалён как неиспользуемый кандидат, повторно проверить dependency graph и отсутствие случайного транзитивного использования.
@@ -185,7 +185,7 @@ MusicBrainz, Cover Art Archive и AcoustID остаются необязател
 
 | Дата | Изменение / проверка |
 |---|---|
-| 2026-12-08 | CI #143 (run `47973033659`, commit `d3279ca`) успешно подтвердил перенос `UnsupportedRandomAccessException` в общий metadata-контракт. CI #144 (run `47973726162`, commit `11aa4a5`) успешно подтвердил исправление SAF probe: только явный `UnsupportedOperationException` классифицируется как неподдерживаемый random access; `IOException` сохраняется без подмены. |
+| 2026-12-08 | CI #149 (run `47978687615`, commit `b10bbe2`) успешно подтвердил propagation IOException из ID3v1 trailer locator, Gradle Wrapper integrity checks, APK assembly и domain/metadata unit tests. |\n| 2026-12-08 | Повторный аудит ID3v1/ID3v2 не выявил дополнительных подтверждённых дефектов в проверенных границах. Открытыми оставлены text-reader edge cases, общая семантика partial I/O failures, dependency graph audit, fixture/support matrix и обновление technical research. |\n| 2026-12-08 | CI #143 (run `47973033659`, commit `d3279ca`) успешно подтвердил перенос `UnsupportedRandomAccessException` в общий metadata-контракт. CI #144 (run `47973726162`, commit `11aa4a5`) успешно подтвердил исправление SAF probe: только явный `UnsupportedOperationException` классифицируется как неподдерживаемый random access; `IOException` сохраняется без подмены. |
 | 2026-12-08 | CI #145 (run `47975561402`, commit `4c15860`) успешно подтвердил ограничение APEv2 item count (16 384) до обхода таблицы элементов и fail-closed тест для чрезмерного количества. |
 | 2026-12-08 | Добавлен Gradle Wrapper 9.6.0: POSIX/Windows scripts и JAR из репозитория Gradle, `distributionSha256Sum` закреплён по официальному release-checksum. CI #147 подтвердил сборку и тесты; CI #148 (run `47977850270`, commit `0b17674`) дополнительно подтвердил проверку JAR SHA-256 до первого запуска Wrapper. |
 | 2026-12-08 | Аудит подтвердил, что `core:domain` и его тесты не используют Android API. Перевод на Kotlin/JVM отложен: текущая связка KGP 2.4.10 / AGP 9.5.0 / Gradle 9.6.0 выходит за пределы полностью поддерживаемой таблицы совместимости KGP, а измеренного выигрыша пока нет. |
