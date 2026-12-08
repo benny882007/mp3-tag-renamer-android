@@ -134,6 +134,39 @@ class SafDocumentRepositoryTest {
     }
 
     @Test
+    fun cancellationClosesCursorReturnedByNonCooperativeProvider() {
+        val context = RuntimeEnvironment.getApplication()
+        val nonCooperativeProvider = NonCooperativeContentProvider()
+        nonCooperativeProvider.attachInfo(
+            context,
+            ProviderInfo().apply {
+                authority = NON_COOPERATIVE_AUTHORITY
+                exported = true
+                grantUriPermissions = true
+            }
+        )
+        ShadowContentResolver.registerProviderInternal(NON_COOPERATIVE_AUTHORITY, nonCooperativeProvider)
+        val cancellationTreeUri = DocumentsContract.buildTreeDocumentUri(NON_COOPERATIVE_AUTHORITY, ROOT_ID)
+        val cancellationRepository = SafDocumentRepository(context.contentResolver)
+        val scope = CoroutineScope(Dispatchers.Default)
+        val job = scope.launch { cancellationRepository.listMp3(cancellationTreeUri) }
+
+        try {
+            assertTrue("ContentProvider query did not start", nonCooperativeProvider.queryStarted.await(5, TimeUnit.SECONDS))
+            job.cancel()
+            nonCooperativeProvider.releaseQuery.countDown()
+            assertTrue(
+                "Cursor returned after cancellation was not closed",
+                nonCooperativeProvider.cursorClosed.await(5, TimeUnit.SECONDS)
+            )
+            kotlinx.coroutines.runBlocking { job.join() }
+        } finally {
+            scope.cancel()
+            nonCooperativeProvider.releaseQuery.countDown()
+        }
+    }
+
+    @Test
     fun renameReturnsProviderUpdatedUriAndActualDisplayName() = runBlockingTest {
         provider.addFile("old-id", "before.mp3", "audio/mpeg", ROOT_ID, supportsRename = true)
         provider.normalizeRenamedNames = true
@@ -163,6 +196,7 @@ class SafDocumentRepositoryTest {
         const val AUTHORITY = "com.benny882007.mptagrenamer.test.documents"
         const val ROOT_ID = "root"
         const val CANCELLATION_AUTHORITY = "com.benny882007.mptagrenamer.test.cancellation"
+        const val NON_COOPERATIVE_AUTHORITY = "com.benny882007.mptagrenamer.test.noncooperative"
     }
 }
 
@@ -206,6 +240,53 @@ private class CancellationAwareContentProvider : ContentProvider() {
         selection: String?,
         selectionArgs: Array<out String>?
     ): Int = 0
+}
+
+private class NonCooperativeContentProvider : ContentProvider() {
+    val queryStarted = CountDownLatch(1)
+    val releaseQuery = CountDownLatch(1)
+    val cursorClosed = CountDownLatch(1)
+
+    override fun onCreate(): Boolean = true
+
+    override fun query(
+        uri: Uri,
+        projection: Array<out String>?,
+        queryArgs: Bundle?,
+        cancellationSignal: CancellationSignal?
+    ): Cursor {
+        queryStarted.countDown()
+        releaseQuery.await(5, TimeUnit.SECONDS)
+        return TrackingMatrixCursor(projection ?: emptyArray(), cursorClosed)
+    }
+
+    override fun query(
+        uri: Uri,
+        projection: Array<out String>?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+        sortOrder: String?
+    ): Cursor = TrackingMatrixCursor(projection ?: emptyArray(), cursorClosed)
+
+    override fun getType(uri: Uri): String? = null
+    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
+    override fun update(
+        uri: Uri,
+        values: ContentValues?,
+        selection: String?,
+        selectionArgs: Array<out String>?
+    ): Int = 0
+}
+
+private class TrackingMatrixCursor(
+    columns: Array<out String>,
+    private val cursorClosed: CountDownLatch
+) : MatrixCursor(columns) {
+    override fun close() {
+        super.close()
+        cursorClosed.countDown()
+    }
 }
 
 private class InMemoryDocumentsProvider : DocumentsProvider() {
