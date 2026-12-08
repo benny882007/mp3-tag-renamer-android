@@ -59,6 +59,12 @@ class SafDocumentRepositoryTest {
         provider.addFile("song-b", "B.mp3", null, ROOT_ID, supportsRename = false)
         provider.addFile("wrong-mime", "not-audio.mp3", "audio/flac", ROOT_ID, supportsRename = true)
 
+        val rootChildrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, ROOT_ID)
+        assertFalse(
+            "Regular tree child URI must not request DocumentsProvider manage mode: $rootChildrenUri",
+            rootChildrenUri.getBooleanQueryParameter("manage", false)
+        )
+
         val documents = repository.listMp3(treeUri)
 
         assertEquals(listOf("B.mp3", "A.MP3"), documents.map { it.displayName })
@@ -78,10 +84,18 @@ class SafDocumentRepositoryTest {
 
         val result = repository.rename(oldUri, "after.mp3")
 
-        assertTrue(result is RenameResult.Renamed)
+        assertTrue("Expected a successful rename, got: $result", result is RenameResult.Renamed)
         result as RenameResult.Renamed
-        assertEquals(DocumentsContract.buildDocumentUriUsingTree(treeUri, "old-id-renamed"), result.updatedUri)
-        assertEquals("after.mp3 (provider)", result.actualDisplayName)
+        assertEquals(
+            "Provider-returned document URI",
+            DocumentsContract.buildDocumentUriUsingTree(treeUri, "old-id-renamed"),
+            result.updatedUri
+        )
+        assertEquals(
+            "Provider-normalized display name",
+            "after.mp3 (provider)",
+            result.actualDisplayName
+        )
     }
 
     private fun runBlockingTest(block: suspend () -> Unit) {
