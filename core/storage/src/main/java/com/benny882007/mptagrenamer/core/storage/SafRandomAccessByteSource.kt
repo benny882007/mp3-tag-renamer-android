@@ -70,9 +70,7 @@ internal fun probeSeekableChannel(channel: SeekableByteChannel) {
     try {
         channel.position(0)
         channel.size()
-    } catch (error: SecurityException) {
-        throw error
-    } catch (error: Exception) {
+    } catch (error: UnsupportedOperationException) {
         throw UnsupportedRandomAccessException(
             "The document provider does not expose a seekable file",
             error

@@ -89,13 +89,35 @@ class ChannelRandomAccessByteSourceTest {
     }
 
     @Test
-    fun classifiesChannelProbeIoFailureAsUnsupportedRandomAccess() {
-        val expected = IOException("not seekable")
+    fun classifiesExplicitUnsupportedOperationAsUnsupportedRandomAccess() {
+        val expected = UnsupportedOperationException("random access is unsupported")
         val actual = assertThrows(UnsupportedRandomAccessException::class.java) {
             probeSeekableChannel(FailingSeekableByteChannel(expected))
         }
 
         assertSame(expected, actual.cause)
+    }
+
+    @Test
+    fun preservesIoFailureDuringSeekabilityProbe() {
+        val expected = IOException("temporary provider I/O failure")
+        val actual = assertThrows(IOException::class.java) {
+            probeSeekableChannel(FailingSeekableByteChannel(expected))
+        }
+
+        assertSame(expected, actual)
+    }
+
+    @Test
+    fun preservesIoFailureFromSizeProbe() {
+        val expected = IOException("size query failed")
+        val actual = assertThrows(IOException::class.java) {
+            probeSeekableChannel(
+                FailingSeekableByteChannel(expected, failOnPosition = false)
+            )
+        }
+
+        assertSame(expected, actual)
     }
 
     @Test

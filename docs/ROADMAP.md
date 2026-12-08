@@ -184,6 +184,7 @@ MusicBrainz, Cover Art Archive и AcoustID остаются необязател
 
 | Дата | Изменение / проверка |
 |---|---|
+| 2026-12-08 | CI #143 (run `47973033659`, commit `d3279ca`) успешно завершился: Build and test — success. Перенос `UnsupportedRandomAccessException` в общий metadata-контракт подтверждён. Дополнительный аудит выявил чрезмерную классификацию: любой IOException при `position/size` считался неподдерживаемым random access, хотя это может быть временный I/O сбой. Исправление ограничивает такую классификацию явным `UnsupportedOperationException`; IOException сохраняется без подмены. Добавлены тесты на оба исхода; CI ожидается. |
 | 2026-12-08 | CI #125 (run `47967132313`, commit `0909e7d`) успешно подтвердил composition ID3v1/ID3v2 + text-frame outcomes. |
 | 2026-12-08 | CI #127 (run `47967740429`, commit `2bf05f1`) выявил один failing test из 91: `preservesUnknownFrameRawRangeWithoutReadingItsPayload`. Причина — fixture helper `frame34` кодировал размер кадра обычным big-endian UInt32 вместо synchsafe size ID3v2.4; helper исправлен. |
 | 2026-12-08 | Из `core:metadata` удалена неиспользуемая Jaudiotagger dependency: проект использует собственные parser/scanner/decoder; кодовых импортов не найдено. CI #129 подтвердил сборку после удаления. |
