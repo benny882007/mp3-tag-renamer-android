@@ -76,6 +76,18 @@ class ChannelRandomAccessByteSourceTest {
     }
 
     @Test
+    fun preservesSecurityExceptionFromSizeProbe() {
+        val expected = SecurityException("size denied")
+        val actual = assertThrows(SecurityException::class.java) {
+            probeSeekableChannel(
+                FailingSeekableByteChannel(expected, failOnPosition = false)
+            )
+        }
+
+        assertSame(expected, actual)
+    }
+
+    @Test
     fun classifiesChannelProbeIoFailureAsUnsupportedRandomAccess() {
         val expected = IOException("not seekable")
         val actual = assertThrows(UnsupportedRandomAccessException::class.java) {
@@ -101,13 +113,20 @@ class ChannelRandomAccessByteSourceTest {
     }
 
     private class FailingSeekableByteChannel(
-        private val failure: Exception
+        private val failure: Exception,
+        private val failOnPosition: Boolean = true
     ) : SeekableByteChannel {
         override fun read(dst: ByteBuffer): Int = throw failure
         override fun write(src: ByteBuffer): Int = throw failure
         override fun position(): Long = 0L
-        override fun position(newPosition: Long): SeekableByteChannel = throw failure
-        override fun size(): Long = 0L
+        override fun position(newPosition: Long): SeekableByteChannel {
+            if (failOnPosition) throw failure
+            return this
+        }
+        override fun size(): Long {
+            if (!failOnPosition) throw failure
+            return 0L
+        }
         override fun truncate(size: Long): SeekableByteChannel = this
         override fun isOpen(): Boolean = true
         override fun close() = Unit
