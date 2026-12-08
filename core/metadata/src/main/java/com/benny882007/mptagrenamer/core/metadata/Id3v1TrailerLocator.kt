@@ -18,6 +18,7 @@ object Id3v1TrailerLocator {
     private const val APE_IS_HEADER = 1L shl 29
     private const val APE_RESERVED_MASK = 0x1fff_ffffL
     private const val APE_ITEM_RESERVED_MASK = 0xffff_fff8L
+    private const val MAX_APE_ITEMS = 16_384L
 
     private val id3Signature = "TAG".encodeToByteArray()
     private val apeSignature = "APETAGEX".encodeToByteArray()
@@ -89,7 +90,7 @@ object Id3v1TrailerLocator {
             if (!header.copyOfRange(24, 32).all { it == 0.toByte() }) return null
         }
 
-        if (itemCount > Int.MAX_VALUE.toLong() || itemCount > itemBytes / 11L) return null
+        if (itemCount > MAX_APE_ITEMS || itemCount > itemBytes / 11L) return null
 
         var cursor = itemsStart
         repeat(itemCount.toInt()) {

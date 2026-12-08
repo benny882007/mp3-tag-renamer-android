@@ -43,7 +43,7 @@ ID3v2 декодируется по маркеру кодировки каждо
 - Реализованы независимое чтение ID3v1 и структурное чтение ID3v2.2/2.3/2.4; strict text decoder, per-frame diagnostics и bounded reads.
 - Реализован SAF-backed random-access source; реальная проверка на устройствах и разных SAF providers ещё не выполнена.
 - Resolver, полноценный UI выбора файлов, шаблоны, транслитерация, безопасный writer и batch rename пока не реализованы.
-- Последний успешный CI #141 (run `47972225107`, commit `4fe095d`) подтвердил сборку и тесты на AGP 9.5.0 / Kotlin 2.4.10 / Gradle 9.6.0. CI #134 подтвердил scanner regressions, CI #135 — дополнительные проверки text-frame reader, CI #141 — SAF probe error classification и сохранение ID3v2 при malformed trailing APEv2. Проба AGP 9.6.0 / Kotlin 2.4.20 завершилась ошибкой разрешения AGP plugin в CI #131; конфигурация возвращена.
+- Последний успешный CI #144 (run `47973726162`, commit `11aa4a5`) подтвердил сборку и тесты на AGP 9.5.0 / Kotlin 2.4.10 / Gradle 9.6.0. CI #134 подтвердил scanner regressions, CI #135 — дополнительные проверки text-frame reader, CI #141 — SAF probe error classification и сохранение ID3v2 при malformed trailing APEv2, CI #144 — точную классификацию UnsupportedOperationException и propagation IOException в SAF probe. Проба AGP 9.6.0 / Kotlin 2.4.20 завершилась ошибкой разрешения AGP plugin в CI #131; конфигурация возвращена.
 - Текущий план реализации до бета-релиза: [дорожная карта](docs/ROADMAP.md).
 
 Проект пока не является готовым приложением для повседневной обработки музыкальной коллекции.

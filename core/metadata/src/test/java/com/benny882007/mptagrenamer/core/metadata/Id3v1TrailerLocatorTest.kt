@@ -115,6 +115,22 @@ class Id3v1TrailerLocatorTest {
     }
 
     @Test
+    fun rejectsApeV2WithExcessiveItemCountBeforeWalkingItems() {
+        val itemCount = 16_385L
+        val itemBytes = itemCount * 11L
+        val ape = apeV2FooterOnly().copyOf().apply {
+            putU32(12, itemBytes + 32L)
+            putU32(16, itemCount)
+        }
+        val bytes = audio() + id3v1() + ByteArray(itemBytes.toInt()) + ape
+
+        assertEquals(
+            Id3v1TrailerLocationResult.MalformedApeV2,
+            Id3v1TrailerLocator.locate(ByteArraySource(bytes))
+        )
+    }
+
+    @Test
     fun doesNotTreatSignatureInsideAudioAsTrailer() {
         val bytes = audio().also {
             "TAG".encodeToByteArray().copyInto(it, 4)
