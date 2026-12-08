@@ -40,7 +40,7 @@ The scanner is intentionally metadata-only: it reads bounded headers/padding and
 - Define and test a documented configurable upper bound for text-frame payloads, or use a bounded streaming decoder. Oversized text frames must produce an explicit diagnostic.
 - Do not interpret transformed payloads as plain text. Compression, encryption, grouping, data-length indicators and unsynchronisation require version-specific handling. Until implemented, affected frames must be reported as unsupported rather than passed directly to `Id3TextFrameDecoder`.
 - Tag-level extended headers, unsynchronisation and footer handling remain rejected by the current scanner. Supporting them requires a separate parser change and fixtures.
-- Preserve unknown frames as source ranges; do not allocate or decode their payloads merely to produce normalized metadata.
+- Preserve unknown frames as source ranges; do not allocate or decode their payloads merely to produce normalized metadata. The range is valid only against the original caller-owned `RandomAccessByteSource`; consumers that need raw bytes must read `payloadOffset`/`payloadSize` while that source remains open. The read result does not own, cache, or extend the lifetime of the source.
 
 ## Consequences
 
