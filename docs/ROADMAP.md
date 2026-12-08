@@ -36,9 +36,9 @@
 
 | Компонент | Значение | Основание / статус |
 |---|---|---|
-| Android Gradle Plugin | 9.5.0 | Текущая конфигурация повторно прошла CI #135 |
+| Android Gradle Plugin | 9.5.0 | Текущая конфигурация повторно прошла CI #141 |
 | Gradle | 9.6.0 | Текущая CI-конфигурация; Wrapper отсутствует |
-| Kotlin Gradle Plugin / Compose Compiler plugin | 2.4.10 | Текущая конфигурация повторно прошла CI #135 |
+| Kotlin Gradle Plugin / Compose Compiler plugin | 2.4.10 | Текущая конфигурация повторно прошла CI #141 |
 | JDK | 17 | Требование Android Gradle Plugin 9.x |
 | Android SDK | compileSdk 37, minor 1; Build Tools 37.0.0 | AGP 9.5 поддерживает API 37 |
 | App API | minSdk 24, targetSdk 36 | Текущие значения app module |
@@ -60,7 +60,7 @@
 - [ ] Проверить ID3v1 locator на APEv2/Lyrics3v2, malformed layouts, канонический EOF trailer и нестандартный trailer ordering.
 - [ ] Проверить классификацию IOException, EOFException, SecurityException и неподдерживаемого random access; partial tag result не должен терять другой тег.
 - [ ] Удалить неиспользуемые зависимости; Jaudiotagger удалён как неиспользуемый кандидат, повторно проверить dependency graph и отсутствие случайного транзитивного использования.
-- [ ] Проверить границы модулей: domain без Android; metadata без Android Uri; storage реализует порт чтения без обратных зависимостей. Не вводить новый модуль, если достаточно переноса одного интерфейса.
+- [x] Проверить границы API модулей: `core:domain` не импортирует Android API; `core:metadata` использует только Java/Kotlin API и `core:domain`, без Android Uri; Android-зависимости сосредоточены в `core:storage`. Перевод domain/metadata на Kotlin/JVM — отдельная оптимизация сборки, пока не выполнена.
 - [x] Единый version catalog используется для AGP, Kotlin/Compose Compiler, Compose BOM, Activity Compose и JUnit; неиспользуемая Jaudiotagger dependency удалена.
 - [ ] Добавить Gradle Wrapper с проверенной distribution checksum; перевести CI с установки Gradle на `./gradlew`.
 - [ ] Добавить тестовые фикстуры и краткую матрицу supported/unsupported ID3 features; не обещать полную поддержку спецификации.
@@ -76,7 +76,7 @@
 - [ ] Сохранять persistable URI permissions и восстанавливать выбранные источники после перезапуска.
 - [ ] Реализовать DocumentRepository: перечисление, display name, MIME/extension validation, rename capability и актуальный URI после rename.
 - [ ] Проверить provider capabilities: seekable descriptor, size, read-only, rename, delete/create; не считать все SAF providers одинаковыми.
-- [ ] Проверить раздельную классификацию SecurityException и неподдерживаемого seekability при открытии SAF source; покрыть platform-independent probe тестами.
+- [x] Проверить раздельную классификацию SecurityException и неподдерживаемого seekability при открытии SAF source; platform-independent probe tests проходят CI #141. Реальный SAF provider/device test остаётся отдельной задачей.
 - [ ] Рекурсивное перечисление с отменой, ограничением параллелизма и обработкой недоступных файлов.
 - [ ] Не держать открытыми descriptors для всей коллекции; закрывать source через `use` на границе операции.
 - [ ] Разделить ошибки доступа, исчезнувшего документа, неподдерживаемого random access, I/O и повреждённого файла.
@@ -193,7 +193,8 @@ MusicBrainz, Cover Art Archive и AcoustID остаются необязател
 | 2026-12-08 | CI #133 (run `47969611414`, commit `e5092ad`) успешно завершился после отката toolchain: Build and test — success. Возврат конфигурации подтверждён CI. |
 | 2026-12-08 | Усилены регрессионные тесты `Id3RawTagScanner`: truncated frame header, invalid frame ID, v2.4 synchsafe high bit и v2.3 frame size выше Int range. Исправлен KDoc: scanner читает только leading tag с offset 0. CI #134 (run `47970707453`, commit `c571dd2`) успешно завершился. |
 | 2026-12-08 | CI #135 (run `47971079712`, commit `3340c65`) успешно завершился. Два regression tests `Id3TextFrameReader` подтвердили пропуск payload нетекстового APIC без чтения и propagation IOException при чтении текстового payload. |
-| 2026-12-08 | Static audit SAF source обнаружил, что `SecurityException` при `channel.position/size` оборачивался в `UnsupportedRandomAccessException`. Исправлено разделение access-denied и non-seekable probe; добавлены два unit tests. Проверка CI для коммита ещё не получена. |
+| 2026-12-08 | CI #141 (run `47972225107`, commit `4fe095d`) успешно завершился: Build and test — success. Включает SAF probe classification tests и регрессию: malformed trailing APEv2 не скрывает корректный leading ID3v2. |
+| 2026-12-08 | Static audit SAF source обнаружил, что `SecurityException` при `channel.position/size` оборачивался в `UnsupportedRandomAccessException`. Исправлено разделение access-denied и non-seekable probe; добавлены тесты для отказа на `position` и `size`, а также для I/O failure. CI #141 подтвердил Build and test. |
 | 2026-12-08 | Проверка `DefaultMp3MetadataReader` подтвердила независимость структурных outcomes: Unsupported/Rejected ID3v2 не прерывает ID3v1 и наоборот. Ошибка random-access source остаётся operation-level failure; продолжать probing после произвольной IOException без отдельного контракта пока небезопасно. Добавлен обратный regression test для malformed APEv2 + корректного leading ID3v2. |
 | 2026-12-08 | Новая roadmap заменяет прежний разрозненный список задач последовательным планом от стабилизации metadata core до beta acceptance. |
 | 2026-12-08 | CI #122 (run `47965814118`, commit `8c726a3`) успешно подтвердил composition baseline ID3v1 + ID3v2. |
