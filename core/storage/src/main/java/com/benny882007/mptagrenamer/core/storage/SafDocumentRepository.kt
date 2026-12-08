@@ -3,7 +3,6 @@ package com.benny882007.mptagrenamer.core.storage
 import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
-import android.database.Cursor
 import java.io.FileNotFoundException
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -65,7 +64,7 @@ class SafDocumentRepository(
                         result += Mp3Document(
                             uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId),
                             displayName = displayName!!,
-                            canRename = (flags and DocumentsContract.Document.FLAG_SUPPORTS_RENAME) != 0L
+                            canRename = (flags and DocumentsContract.Document.FLAG_SUPPORTS_RENAME.toLong()) != 0L
                         )
                     }
                 }
@@ -83,7 +82,7 @@ class SafDocumentRepository(
             try {
                 val current = queryDocument(documentUri)
                     ?: return@withContext RenameResult.Failed("Document is no longer available")
-                if ((current.flags and DocumentsContract.Document.FLAG_SUPPORTS_RENAME) == 0L) {
+                if ((current.flags and DocumentsContract.Document.FLAG_SUPPORTS_RENAME.toLong()) == 0L) {
                     return@withContext RenameResult.Unsupported
                 }
 
@@ -97,6 +96,8 @@ class SafDocumentRepository(
                 // never report failure after renameDocument has already succeeded.
                 val actualName = try {
                     queryDocument(updatedUri)?.displayName ?: newDisplayName
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (_: Exception) {
                     newDisplayName
                 }
