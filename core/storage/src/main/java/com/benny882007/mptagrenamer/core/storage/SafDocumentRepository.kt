@@ -10,6 +10,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
 /**
@@ -114,12 +115,24 @@ class SafDocumentRepository(
             }
         }
 
-    private fun query(uri: Uri, projection: Array<String>) =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            contentResolver.query(uri, projection, android.os.Bundle.EMPTY, null)
-        } else {
-            contentResolver.query(uri, projection, null, null, null)
+    private suspend fun query(uri: Uri, projection: Array<String>): android.database.Cursor? {
+        currentCoroutineContext().ensureActive()
+        return suspendCancellableCoroutine { continuation ->
+            val signal = android.os.CancellationSignal()
+            continuation.invokeOnCancellation { signal.cancel() }
+
+            try {
+                val cursor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    contentResolver.query(uri, projection, android.os.Bundle.EMPTY, signal)
+                } else {
+                    contentResolver.query(uri, projection, null, null, null, signal)
+                }
+                continuation.resume(cursor) { _, resource, _ -> resource?.close() }
+            } catch (error: Throwable) {
+                continuation.resumeWith(Result.failure(error))
+            }
         }
+    }
 
     private fun queryDocument(uri: Uri): DocumentInfo? {
         val cursor = query(uri, DOCUMENT_PROJECTION) ?: return null

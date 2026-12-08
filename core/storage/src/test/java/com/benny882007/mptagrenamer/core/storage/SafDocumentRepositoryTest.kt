@@ -1,5 +1,6 @@
 package com.benny882007.mptagrenamer.core.storage
 
+import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.ProviderInfo
@@ -23,6 +24,12 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowContentResolver
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -95,6 +102,38 @@ class SafDocumentRepositoryTest {
     }
 
     @Test
+    fun cancellingListMp3CancelsInFlightContentResolverQuery() {
+        val context = RuntimeEnvironment.getApplication()
+        val cancellationProvider = CancellationAwareContentProvider()
+        cancellationProvider.attachInfo(
+            context,
+            ProviderInfo().apply {
+                authority = CANCELLATION_AUTHORITY
+                exported = true
+                grantUriPermissions = true
+            }
+        )
+        ShadowContentResolver.registerProviderInternal(CANCELLATION_AUTHORITY, cancellationProvider)
+        val cancellationTreeUri = DocumentsContract.buildTreeDocumentUri(CANCELLATION_AUTHORITY, ROOT_ID)
+        val cancellationRepository = SafDocumentRepository(context.contentResolver)
+        val scope = CoroutineScope(Dispatchers.Default)
+        val job = scope.launch { cancellationRepository.listMp3(cancellationTreeUri) }
+
+        try {
+            assertTrue("ContentProvider query did not start", cancellationProvider.queryStarted.await(5, TimeUnit.SECONDS))
+            job.cancel()
+            assertTrue(
+                "CancellationSignal was not delivered to ContentProvider",
+                cancellationProvider.cancellationObserved.await(5, TimeUnit.SECONDS)
+            )
+            kotlinx.coroutines.runBlocking { job.join() }
+        } finally {
+            scope.cancel()
+            cancellationProvider.releaseQuery.countDown()
+        }
+    }
+
+    @Test
     fun renameReturnsProviderUpdatedUriAndActualDisplayName() = runBlockingTest {
         provider.addFile("old-id", "before.mp3", "audio/mpeg", ROOT_ID, supportsRename = true)
         provider.normalizeRenamedNames = true
@@ -123,7 +162,50 @@ class SafDocumentRepositoryTest {
     private companion object {
         const val AUTHORITY = "com.benny882007.mptagrenamer.test.documents"
         const val ROOT_ID = "root"
+        const val CANCELLATION_AUTHORITY = "com.benny882007.mptagrenamer.test.cancellation"
     }
+}
+
+private class CancellationAwareContentProvider : ContentProvider() {
+    val queryStarted = CountDownLatch(1)
+    val cancellationObserved = CountDownLatch(1)
+    val releaseQuery = CountDownLatch(1)
+
+    override fun onCreate(): Boolean = true
+
+    override fun query(
+        uri: Uri,
+        projection: Array<out String>?,
+        queryArgs: Bundle?,
+        cancellationSignal: CancellationSignal?
+    ): Cursor {
+        cancellationSignal?.setOnCancelListener {
+            cancellationObserved.countDown()
+            releaseQuery.countDown()
+        }
+        queryStarted.countDown()
+        releaseQuery.await(5, TimeUnit.SECONDS)
+        cancellationSignal?.throwIfCanceled()
+        return MatrixCursor(projection ?: emptyArray())
+    }
+
+    override fun query(
+        uri: Uri,
+        projection: Array<out String>?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+        sortOrder: String?
+    ): Cursor = MatrixCursor(projection ?: emptyArray())
+
+    override fun getType(uri: Uri): String? = null
+    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
+    override fun update(
+        uri: Uri,
+        values: ContentValues?,
+        selection: String?,
+        selectionArgs: Array<out String>?
+    ): Int = 0
 }
 
 private class InMemoryDocumentsProvider : DocumentsProvider() {
