@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">MP3 Tag Renamer</string>
-    <string name="screen_title">Переименование MP3</string>
-    <string name="screen_description">Выберите папку с MP3-файлами. Приложение прочитает теги и подготовит безопасный предварительный просмотр новых имён.</string>
-    <string name="screen_status">Каркас приложения создан. Сканирование и чтение тегов будут добавлены на следующих этапах.</string>
-</resources>

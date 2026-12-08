@@ -144,6 +144,16 @@ class SafDocumentRepositoryTest {
     }
 
     @Test
+    fun cyclicDirectoryReferencesDoNotCauseRepeatedTraversal() = runBlockingTest {
+        provider.addDirectory("loop", ROOT_ID)
+        provider.setParent(ROOT_ID, "loop")
+
+        val documents = repository.listMp3(treeUri)
+
+        assertTrue(documents.isEmpty())
+    }
+
+    @Test
     fun inaccessibleNestedDirectoryFailsListingInsteadOfReturningPartialResults() = runBlockingTest {
         provider.addFile("visible-song", "visible.mp3", "audio/mpeg", ROOT_ID, supportsRename = true)
         provider.addDirectory("restricted", ROOT_ID)
@@ -371,6 +381,11 @@ private class InMemoryDocumentsProvider : DocumentsProvider() {
         entry.name = if (normalizeRenamedNames) "$displayName (provider)" else displayName
         entries[newId] = entry.copy(id = newId, name = entry.name)
         return newId
+    }
+
+    fun setParent(id: String, parentId: String) {
+        val entry = entries[id] ?: error("Unknown document: $id")
+        entries[id] = entry.copy(parentId = parentId)
     }
 
     fun addDirectory(id: String, parentId: String) {
