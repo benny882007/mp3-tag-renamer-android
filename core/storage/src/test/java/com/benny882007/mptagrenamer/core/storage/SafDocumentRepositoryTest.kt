@@ -67,6 +67,7 @@ class SafDocumentRepositoryTest {
         val file = File.createTempFile("saf-random-access", ".mp3")
         try {
             file.writeBytes(byteArrayOf(0, 1, 2, 3, 4, 5))
+            provider.addFile("seekable", "seekable.mp3", "audio/mpeg", ROOT_ID, supportsRename = true)
             provider.documentFiles["seekable"] = file
             val uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, "seekable")
 
@@ -93,19 +94,23 @@ class SafDocumentRepositoryTest {
 
     @Test
     fun nonSeekableProviderDescriptorIsRejectedAndClosed() {
+        provider.addFile("pipe", "pipe.mp3", "audio/mpeg", ROOT_ID, supportsRename = true)
         provider.nonSeekableDocumentId = "pipe"
         val uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, "pipe")
 
-        assertThrows(IOException::class.java) {
-            SafRandomAccessByteSource.open(RuntimeEnvironment.getApplication().contentResolver, uri)
-        }
+        try {
+            assertThrows(IOException::class.java) {
+                SafRandomAccessByteSource.open(RuntimeEnvironment.getApplication().contentResolver, uri)
+            }
 
-        assertEquals("r", provider.lastOpenMode)
-        assertFalse(
-            "A descriptor rejected during the seekability probe must be closed",
-            requireNotNull(provider.lastOpenedDescriptor).fileDescriptor.valid()
-        )
-        provider.lastPipeWriteEnd?.close()
+            assertEquals("r", provider.lastOpenMode)
+            assertFalse(
+                "A descriptor rejected during the seekability probe must be closed",
+                requireNotNull(provider.lastOpenedDescriptor).fileDescriptor.valid()
+            )
+        } finally {
+            provider.lastPipeWriteEnd?.close()
+        }
     }
 
     @Test
