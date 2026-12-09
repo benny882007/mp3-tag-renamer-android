@@ -36,6 +36,34 @@ class Id3TextFrameReaderTest {
     }
 
     @Test
+    fun distinguishesEmptyPayloadFromEncodingOnlyEmptyText() {
+        val emptyPayloadSource = ByteArraySource(tag(4, frame34(4, "TIT2", byteArrayOf())))
+        val emptyPayloadLayout =
+            (Id3RawTagScanner.scan(emptyPayloadSource) as Id3ScanResult.Valid).layout
+
+        val emptyPayloadResult = Id3TextFrameReader.read(
+            emptyPayloadSource,
+            emptyPayloadLayout
+        ).single()
+
+        assertTrue(emptyPayloadResult is Id3TextFrameOutcome.Invalid)
+        assertTrue(
+            (emptyPayloadResult as Id3TextFrameOutcome.Invalid).reason.contains("encoding byte")
+        )
+
+        val emptyTextSource = ByteArraySource(tag(4, frame34(4, "TIT2", byteArrayOf(3))))
+        val emptyTextLayout =
+            (Id3RawTagScanner.scan(emptyTextSource) as Id3ScanResult.Valid).layout
+
+        assertEquals(
+            Id3TextFrameOutcome.Decoded(
+                Id3DecodedTextFrame("TIT2", 10L, listOf(""))
+            ),
+            Id3TextFrameReader.read(emptyTextSource, emptyTextLayout).single()
+        )
+    }
+
+    @Test
     fun keepsGenreFrameValuesRawWithoutInterpretingGenreNotation() {
         val cases = listOf(
             3 to frame34(
