@@ -7,17 +7,17 @@ class Id3BinaryFixtureTest {
     @Test
     fun decodesTextFixturesForAllSupportedId3v2Versions() {
         val cases = listOf(
-            Triple("id3v2_2_title.id3", 2, listOf("Old title")),
-            Triple("id3v2_3_utf16_title.id3", 3, listOf("Привет")),
-            Triple("id3v2_4_utf8_multivalue.id3", 4, listOf("First title", "Second title"))
+            Triple("id3v2_2_title.id3", 2, "TT2", listOf("Old title")),
+            Triple("id3v2_3_utf16_title.id3", 3, "TIT2", listOf("Привет")),
+            Triple("id3v2_4_utf8_multivalue.id3", 4, "TIT2", listOf("First title", "Second title"))
         )
-        cases.forEach { (name, version, expectedValues) ->
+        cases.forEach { (name, version, expectedFrameId, expectedValues) ->
             val source = FixtureSource(fixture(name))
             val layout = (Id3RawTagScanner.scan(source) as Id3ScanResult.Valid).layout
             assertEquals(version, layout.majorVersion)
             val outcome = Id3TextFrameReader.read(source, layout).single()
                 as Id3TextFrameOutcome.Decoded
-            assertEquals("TIT2", outcome.frame.id)
+            assertEquals(expectedFrameId, outcome.frame.id)
             assertEquals(expectedValues, outcome.frame.values)
         }
     }

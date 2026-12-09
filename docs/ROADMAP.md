@@ -192,8 +192,9 @@ MusicBrainz, Cover Art Archive и AcoustID остаются необязател
 
 ## Журнал текущего этапа
 
+| 2026-12-09 | CI #181 (run `48221256919`, commit `33c19b9`) завершился failure: 106 metadata tests, 1 failure в новом `Id3BinaryFixtureTest`. Причина — тест ожидал нормализованный ID `TIT2` для ID3v2.2, тогда как reader сохраняет исходный трёхсимвольный ID `TT2`. Исправляется ожидание теста; production reader не меняется. |
 | 2026-12-09 | CI #179 (run `48218443670`, commit `ef8eac5`) успешно завершился: APK assembly, Gradle Wrapper verification и все настроенные unit tests прошли. `EOFException` теперь классифицируется отдельно как `UnexpectedEndOfSource`; произвольный `IOException` остаётся `IoError`. |
-| 2026-12-09 | Прямые Compose dependencies проверены по imports: `ui-graphics` и `ui-tooling-preview` не используются напрямую; планируется удалить их из app dependencies/version catalog, оставив `ui-tooling` в debug scope. Resolved dependency graph с транзитивными версиями ещё не сохранён — соответствующий пункт остаётся открытым. |
+| 2026-12-09 | Неиспользуемые прямые Compose dependencies `ui-graphics` и `ui-tooling-preview` удалены из app dependencies/version catalog; `ui-tooling` оставлен в `debugImplementation`. CI #180 (run `48219764088`, commit `28217a3`) успешно подтвердил APK assembly и все настроенные unit tests. Полный resolved dependency graph с транзитивными версиями и лицензиями остаётся открытым. |
 | 2026-12-09 | README и TECHNICAL_RESEARCH синхронизируются с фактическим состоянием: собственные ID3 readers, Jaudiotagger как исторический/удалённый кандидат, minSdk app 24 и успешный CI #179. |
 
 | 2026-12-09 | CI #175 (run `48210391413`, commit `a9f4989`) успешно завершился: APK assembly, Gradle Wrapper verification и настроенные unit tests прошли; добавлена проверка различия пустого payload и пустого текстового значения. |
