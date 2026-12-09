@@ -64,7 +64,8 @@ object MetadataResolver {
                         version = version,
                         byteOffset = offset,
                         frameId = frameId,
-                        frameIndex = index
+                        frameIndex = index,
+                        charsetName = frame.frame.charsetName
                     )
                     state = if (frame.frame.values.isEmpty() || frame.frame.values.all(String::isEmpty)) {
                         MetadataFieldState.Empty(source)

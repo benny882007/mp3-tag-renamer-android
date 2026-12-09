@@ -76,7 +76,12 @@ object Id3TextFrameReader {
 
             when (val decoded = Id3TextFrameDecoder.decode(payload, layout.majorVersion)) {
                 is Id3TextDecodeResult.Decoded -> Id3TextFrameOutcome.Decoded(
-                    Id3DecodedTextFrame(frame.id, frame.headerOffset, decoded.values)
+                    Id3DecodedTextFrame(
+                        frame.id,
+                        frame.headerOffset,
+                        decoded.values,
+                        decodedCharsetName(payload, layout.majorVersion)
+                    )
                 )
                 is Id3TextDecodeResult.UnsupportedEncoding -> Id3TextFrameOutcome.Unsupported(
                     frame.id,
@@ -89,6 +94,22 @@ object Id3TextFrameReader {
                     decoded.reason
                 )
             }
+        }
+    }
+
+    private fun decodedCharsetName(payload: ByteArray, majorVersion: Int): String? {
+        val encoding = payload.firstOrNull()?.toInt()?.and(0xff) ?: return null
+        return when (encoding) {
+            0 -> "ISO-8859-1"
+            1 -> when {
+                payload.size < 3 -> null
+                payload[1] == 0xfe.toByte() && payload[2] == 0xff.toByte() -> "UTF-16BE"
+                payload[1] == 0xff.toByte() && payload[2] == 0xfe.toByte() -> "UTF-16LE"
+                else -> null
+            }
+            2 -> if (majorVersion == 4) "UTF-16BE" else null
+            3 -> if (majorVersion == 4) "UTF-8" else null
+            else -> null
         }
     }
 
@@ -120,7 +141,8 @@ object Id3TextFrameReader {
                             id = id,
                             headerOffset = headerOffset,
                             description = decoded.values.first(),
-                            value = decoded.values[1]
+                            value = decoded.values[1],
+                            charsetName = decodedCharsetName(payload, majorVersion)
                         )
                     )
                 }
@@ -167,14 +189,16 @@ object Id3TextFrameReader {
 data class Id3DecodedTextFrame(
     val id: String,
     val headerOffset: Long,
-    val values: List<String>
+    val values: List<String>,
+    val charsetName: String? = null
 )
 
 data class Id3DecodedUserTextFrame(
     val id: String,
     val headerOffset: Long,
     val description: String,
-    val value: String
+    val value: String,
+    val charsetName: String? = null
 )
 
 sealed interface Id3TextFrameOutcome {

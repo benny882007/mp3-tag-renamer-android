@@ -153,6 +153,21 @@ class MetadataResolverTest {
     }
 
     @Test
+    fun id3v2CharsetIsRetainedInFieldProvenance() {
+        val result = success(
+            majorVersion = 4,
+            frames = listOf(
+                Id3TextFrameOutcome.Decoded(
+                    Id3DecodedTextFrame("TIT2", 10, listOf("Title"), "UTF-8")
+                )
+            )
+        )
+
+        val field = MetadataResolver.resolve(result).title.selected as MetadataFieldState.Decoded
+        assertEquals("UTF-8", field.source.charsetName)
+    }
+
+    @Test
     fun absentFieldsRemainAbsentWhenNeitherTagProvidesThem() {
         val metadata = MetadataResolver.resolve(success())
 

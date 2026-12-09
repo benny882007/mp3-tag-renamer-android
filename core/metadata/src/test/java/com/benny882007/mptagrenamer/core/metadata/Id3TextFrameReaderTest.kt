@@ -27,7 +27,8 @@ class Id3TextFrameReaderTest {
                     Id3DecodedTextFrame(
                         if (version == 2) "TT2" else "TIT2",
                         10L,
-                        listOf(if (version == 4) "音楽" else "A")
+                        listOf(if (version == 4) "音楽" else "A"),
+                        if (version == 4) "UTF-8" else "ISO-8859-1"
                     )
                 )),
                 result
@@ -57,7 +58,7 @@ class Id3TextFrameReaderTest {
 
         assertEquals(
             Id3TextFrameOutcome.Decoded(
-                Id3DecodedTextFrame("TIT2", 10L, listOf(""))
+                Id3DecodedTextFrame("TIT2", 10L, listOf(""), "UTF-8")
             ),
             Id3TextFrameReader.read(emptyTextSource, emptyTextLayout).single()
         )
@@ -86,7 +87,8 @@ class Id3TextFrameReaderTest {
                             else -> if (expected == "Calm") "TMOO" else "TSST"
                         },
                         headerOffset = 10L,
-                        values = listOf(expected)
+                        values = listOf(expected),
+                        charsetName = if (version == 2) "ISO-8859-1" else "UTF-8"
                     )
                 ),
                 result
@@ -120,7 +122,8 @@ class Id3TextFrameReaderTest {
                     Id3DecodedTextFrame(
                         id = "TCON",
                         headerOffset = 10L,
-                        values = if (version == 3) listOf("(17)Rock") else listOf("17", "Rock", "RX", "CR")
+                        values = if (version == 3) listOf("(17)Rock") else listOf("17", "Rock", "RX", "CR"),
+                        charsetName = if (version == 3) "ISO-8859-1" else "UTF-8"
                     )
                 ),
                 result
@@ -183,7 +186,7 @@ class Id3TextFrameReaderTest {
 
         assertEquals(
             listOf(Id3TextFrameOutcome.Decoded(
-                Id3DecodedTextFrame("TIT2", layout.frames[1].headerOffset, listOf("A"))
+                Id3DecodedTextFrame("TIT2", layout.frames[1].headerOffset, listOf("A"), "UTF-8")
             )),
             result
         )
@@ -260,7 +263,12 @@ class Id3TextFrameReaderTest {
                         id = if (version == 2) "TXX" else "TXXX",
                         headerOffset = 10L,
                         description = description,
-                        value = value
+                        value = value,
+                        charsetName = when (version) {
+                            2 -> "ISO-8859-1"
+                            3 -> "UTF-16BE"
+                            else -> "UTF-8"
+                        }
                     )
                 ),
                 result
@@ -278,7 +286,7 @@ class Id3TextFrameReaderTest {
 
         assertEquals(
             Id3TextFrameOutcome.DecodedUserText(
-                Id3DecodedUserTextFrame("TXXX", 10L, "", "")
+                Id3DecodedUserTextFrame("TXXX", 10L, "", "", "UTF-8")
             ),
             result
         )
