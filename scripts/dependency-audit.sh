@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+
+OUT_DIR="${1:-build/reports/dependency-audit}"
+mkdir -p "$OUT_DIR"
+
+{
+  echo "Dependency audit report"
+  echo "Generated (UTC): $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  echo "Git commit: $(git rev-parse HEAD)"
+  echo
+  java -version 2>&1
+  echo
+  ./gradlew --version
+} > "$OUT_DIR/environment.txt"
+
+# Include compile/runtime graphs and unit-test runtime graphs for every Android module.
+# These reports are generated from Gradle's resolved configurations, not the version catalog.
+configurations=(
+  ":app|debugCompileClasspath"
+  ":app|debugRuntimeClasspath"
+  ":app|debugUnitTestRuntimeClasspath"
+  ":core:domain|debugCompileClasspath"
+  ":core:domain|debugRuntimeClasspath"
+  ":core:domain|debugUnitTestRuntimeClasspath"
+  ":core:metadata|debugCompileClasspath"
+  ":core:metadata|debugRuntimeClasspath"
+  ":core:metadata|debugUnitTestRuntimeClasspath"
+  ":core:storage|debugCompileClasspath"
+  ":core:storage|debugRuntimeClasspath"
+  ":core:storage|debugUnitTestRuntimeClasspath"
+)
+
+for entry in "${configurations[@]}"; do
+  project="${entry%%|*}"
+  configuration="${entry#*|}"
+  safe_project="${project#:}"
+  safe_project="${safe_project//:/_}"
+  report="$OUT_DIR/${safe_project}_${configuration}.txt"
+
+  echo "Resolving $project / $configuration"
+  ./gradlew --no-configuration-cache --console=plain \
+    "$project:dependencies" --configuration "$configuration" > "$report"
+done
+
+# Capture plugin/buildscript classpaths separately from application dependencies.
+for project in "" ":app" ":core:domain" ":core:metadata" ":core:storage"; do
+  if [[ -z "$project" ]]; then
+    task=":buildEnvironment"
+    name="root"
+  else
+    task="$project:buildEnvironment"
+    name="${project#:}"
+    name="${name//:/_}"
+  fi
+  echo "Resolving build environment: $task"
+  ./gradlew --no-configuration-cache --console=plain "$task" > "$OUT_DIR/${name}_buildEnvironment.txt"
+done
+
+echo "Dependency reports written to $OUT_DIR"
