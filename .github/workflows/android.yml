@@ -77,5 +77,17 @@ jobs:
           ./gradlew --version
           sdkmanager --list_installed
 
+      - name: Generate resolved dependency reports
+        run: bash scripts/dependency-audit.sh
+
+      - name: Upload dependency audit reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dependency-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/reports/dependency-audit/
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Build and test
         run: ./gradlew --stacktrace --warning-mode all :app:assembleDebug :core:domain:testDebugUnitTest :core:metadata:testDebugUnitTest :core:storage:testDebugUnitTest
