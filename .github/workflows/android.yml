@@ -98,4 +98,4 @@ jobs:
           retention-days: 30
 
       - name: Build and test
-        run: ./gradlew --stacktrace --warning-mode all :app:assembleDebug :core:domain:testDebugUnitTest :core:metadata:testDebugUnitTest :core:storage:testDebugUnitTest
+        run: ./gradlew --stacktrace --warning-mode all :app:assembleDebug :app:testDebugUnitTest :core:domain:testDebugUnitTest :core:metadata:testDebugUnitTest :core:storage:testDebugUnitTest
