@@ -97,7 +97,7 @@
 - [x] Добавить отмену SAF folder scan в UI через `Job.cancel()`; во время сканирования блокируется смена выбранного дерева. Ограничение provider API сохраняется: синхронный `DocumentsProvider.queryChildDocuments()` может не прерваться до возврата из provider.
 - [ ] Не держать открытыми descriptors для всей коллекции; закрывать source через `use` на границе операции.
 - [ ] Разделить ошибки доступа, исчезнувшего документа, неподдерживаемого random access, I/O и повреждённого файла.
-- [ ] Instrumented tests или ручной device test для Downloads, внутренней памяти и SD-карты на нескольких provider implementations.
+- [ ] Выполнить физические device/provider проверки по `docs/SAF_DEVICE_TEST_MATRIX.md`: Downloads, internal storage, SD-card, persistable grants после restart, seekable/non-seekable descriptors и rename capabilities.
 
 **Критерий выхода:** пользователь выбирает файлы/папку, видит список, может отменить сканирование; приложение не падает на недоступном или нестандартном документе.
 
