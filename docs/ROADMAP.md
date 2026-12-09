@@ -57,7 +57,7 @@
 - [x] Проверить scanner boundaries, synchsafe arithmetic, overflow, truncated header/payload, frame count cap, padding, version-specific header flags и reserved frame flags для v2.2/v2.3/v2.4; regression tests `Id3RawTagScannerTest` проходят CI #149.
 - [x] Проверить raw layout contract: offsets относятся к исходному source; lifetime source документирован; неизвестные/нетекстовые кадры остаются доступными без eager allocation. Подтверждено тестами source ownership и raw unknown-frame range.
 - [x] Проверить frame flags: разрешённые status/format bits сохраняются в raw layout, reserved bits отклоняются, transformed payload не декодируется как обычный текст; scanner/reader tests проходят CI #149.
-- [ ] Проверить text reader: лимит до allocation, нулевой/минимальный payload, неизвестные T* IDs, TXX/TXXX description/value, дубликаты и порядок.
+- [x] Проверить text reader: лимит payload до чтения/allocation; пустой payload vs encoding-only empty value; неизвестные T* IDs всех поддержанных версий без чтения payload; TXX/TXXX description/value включая пустые значения; дубликаты и исходный порядок; raw TCON без интерпретации genre notation; преобразованные кадры fail-closed. Дополнительные стандартные IDs TCR (v2.2), TMOO и TSST (v2.4) добавлены. Тесты подтверждены CI #175, #176 и #178.
 - [x] Проверить ID3v1 locator на APEv2/Lyrics3v2, malformed layouts, канонический EOF trailer и нестандартный trailer ordering; excessive APEv2 item count ограничен до обхода.
 - [ ] Проверить классификацию IOException, EOFException, SecurityException и неподдерживаемого random access; partial tag result не должен терять другой тег.
 - [x] Общий `UnsupportedRandomAccessException` перенесён в `core:metadata`; reader распознаёт его до общего IOException, storage не требует обратной зависимости.
@@ -190,6 +190,12 @@
 MusicBrainz, Cover Art Archive и AcoustID остаются необязательными. Реализация после offline beta: актуальная проверка API/лицензий, opt-in, rate limits, privacy review, Keystore для user key, никаких автоматических записей и загрузки MP3.
 
 ## Журнал текущего этапа
+
+| 2026-12-09 | CI #175 (run `48210391413`, commit `a9f4989`) успешно завершился: APK assembly, Gradle Wrapper verification и настроенные unit tests прошли; добавлена проверка различия пустого payload и пустого текстового значения. |
+| 2026-12-09 | CI #176 (run `48211961568`, commit `f90aac4`) успешно завершился: неизвестные `T*` frame IDs всех поддерживаемых версий распознаются как unsupported без чтения payload. |
+| 2026-12-09 | Реестр стандартных текстовых кадров дополнен `TCR` (ID3v2.2), `TMOO` и `TSST` (ID3v2.4); добавлен regression test. CI #177 (run `48214498459`) был отменён после появления следующего push и не засчитывается; итоговый CI #178 (run `48214503835`, commit `17405bd`) успешно подтвердил APK assembly, Gradle Wrapper verification и все настроенные unit tests. |
+| 2026-12-09 | Начат аудит error classification: `EOFException` сейчас попадает в общий `IOException → IoError`; `InvalidMetadata` в `MetadataReadFailure` пока не используется. Структурные `Unsupported/Rejected` outcomes изолированы по тегам, но произвольная source I/O exception завершает всю операцию. Нужна явная семантика EOF/изменившегося документа и частичного результата до изменения контракта. |
+| 2026-12-09 | `main` не изменялась; рабочая ветка остаётся `feature/android-skeleton`. |
 
 | Дата | Изменение / проверка |
 |---|---|
