@@ -67,7 +67,7 @@
 - [x] Оценить перевод `core:domain` на Kotlin/JVM: исходники и тесты не используют Android API, но миграция отложена — при текущем KGP 2.4.10 официальная таблица полностью поддерживаемой совместимости не включает AGP 9.5.0 / Gradle 9.6.0; потенциальный выигрыш пока не обоснован измерениями. Не менять plugin stack только ради этого.
 - [x] Единый version catalog используется для AGP, Kotlin/Compose Compiler, Compose BOM, Activity Compose и JUnit; неиспользуемая Jaudiotagger dependency удалена.
 - [x] Добавить Gradle Wrapper с проверенной distribution checksum; перевести CI на `./gradlew`; проверка JAR до первого запуска подтверждена CI #148.
-- [ ] Добавить тестовые фикстуры и краткую матрицу supported/unsupported ID3 features; не обещать полную поддержку спецификации.
+- [x] Добавить бинарные tag-only fixtures и краткую матрицу supported/unsupported ID3 features; v2.2/v2.3/v2.4 text frames, opaque frame raw range, ID3v1.0/v1.1 проверены unit tests; полный CI #183 (run `48224134965`, attempt 2, commit `0ec55fb`) успешно прошёл.
 - [x] Синхронизировать README и TECHNICAL_RESEARCH с текущим кодом, CI #179, фактическими minSdk и статусом Jaudiotagger (исторический кандидат, не используется).
 
 **Критерий выхода:** CI зелёный; все metadata tests проходят; нет неиспользуемой runtime-зависимости; raw layout и source lifetime понятны; wrapper воспроизводит CI сборку.
@@ -191,6 +191,8 @@
 MusicBrainz, Cover Art Archive и AcoustID остаются необязательными. Реализация после offline beta: актуальная проверка API/лицензий, opt-in, rate limits, privacy review, Keystore для user key, никаких автоматических записей и загрузки MP3.
 
 ## Журнал текущего этапа
+
+| 2026-12-09 | CI #183 (run `48224134965`, attempt 2, commit `0ec55fb`) успешно завершился: APK assembly, Gradle Wrapper verification, domain/metadata/storage unit tests прошли. В первой попытке был внешний Maven Central HTTP 429 при загрузке Robolectric runtime; повтор failed job завершился success. Бинарные tag-only fixtures и ID3 support matrix подтверждены полным CI. Следующий незакрытый пункт этапа 1 — полный resolved dependency graph и аудит лицензий. |
 
 | 2026-12-09 | CI #182 (run `48222579491`, commit `dbfd397`) завершился failure на компиляции `Id3BinaryFixtureTest`: `Triple` получил четыре аргумента, а destructuring ожидал `component4()`. Ошибка находится только в тестовом коде; ID3 production compilation прошла. Исправление — заменить `Triple` на локальную `FixtureCase`; фикстуры и матрица остаются непроверенными до зелёного CI. |
 | 2026-12-09 | CI #181 (run `48221256919`, commit `33c19b9`) завершился failure: 106 metadata tests, 1 failure в новом `Id3BinaryFixtureTest`. Причина — тест ожидал нормализованный ID `TIT2` для ID3v2.2, тогда как reader сохраняет исходный трёхсимвольный ID `TT2`. Исправляется ожидание теста; production reader не меняется. |
