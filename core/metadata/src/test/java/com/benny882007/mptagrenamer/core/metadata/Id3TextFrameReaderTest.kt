@@ -63,6 +63,37 @@ class Id3TextFrameReaderTest {
         )
     }
 
+
+    @Test
+    fun recognizesLessCommonStandardTextFrames() {
+        val cases = listOf(
+            Triple(2, frame22("TCR", byteArrayOf(0) + "Copyright".toByteArray(Charsets.ISO_8859_1)), "Copyright"),
+            Triple(4, frame34(4, "TMOO", byteArrayOf(3) + "Calm".toByteArray(Charsets.UTF_8)), "Calm"),
+            Triple(4, frame34(4, "TSST", byteArrayOf(3) + "Deluxe".toByteArray(Charsets.UTF_8)), "Deluxe")
+        )
+
+        cases.forEach { (version, frame, expected) ->
+            val source = ByteArraySource(tag(version, frame))
+            val layout = (Id3RawTagScanner.scan(source) as Id3ScanResult.Valid).layout
+
+            val result = Id3TextFrameReader.read(source, layout).single()
+
+            assertEquals(
+                Id3TextFrameOutcome.Decoded(
+                    Id3DecodedTextFrame(
+                        id = when (version) {
+                            2 -> "TCR"
+                            else -> if (expected == "Calm") "TMOO" else "TSST"
+                        },
+                        headerOffset = 10L,
+                        values = listOf(expected)
+                    )
+                ),
+                result
+            )
+        }
+    }
+
     @Test
     fun keepsGenreFrameValuesRawWithoutInterpretingGenreNotation() {
         val cases = listOf(
