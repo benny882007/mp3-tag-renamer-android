@@ -72,6 +72,7 @@ private fun MainScreen() {
     var selectedFiles by remember { mutableStateOf(selectionStore.loadSelectedFileUris()) }
     var selectedTree by remember { mutableStateOf(selectionStore.loadTreeUri()) }
     var treeDocuments by remember { mutableStateOf(emptyList<Mp3Document>()) }
+    var treeDocumentCount by remember { mutableStateOf(0) }
     var isScanning by remember { mutableStateOf(false) }
     var hasScanned by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
@@ -138,6 +139,7 @@ private fun MainScreen() {
                     selectedTree = uri
                     selectionStore.saveTreeUri(uri)
                     treeDocuments = emptyList()
+                    treeDocumentCount = 0
                     hasScanned = false
                     scanError = null
                     statusMessage = context.getString(R.string.folder_selection_saved)
@@ -189,12 +191,15 @@ private fun MainScreen() {
                         hasScanned = true
                         scanError = null
                         try {
-                            treeDocuments = SafDocumentRepository(contentResolver).listMp3(treeUri)
+                            val documents = SafDocumentRepository(contentResolver).listMp3(treeUri)
+                            treeDocumentCount = documents.size
+                            treeDocuments = documents.take(FILE_PREVIEW_LIMIT)
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (error: Exception) {
                             scanError = error.message ?: context.getString(R.string.unknown_scan_error)
                             treeDocuments = emptyList()
+                            treeDocumentCount = 0
                         } finally {
                             isScanning = false
                         }
@@ -224,18 +229,18 @@ private fun MainScreen() {
                 )
             }
 
-            if (hasScanned && !isScanning && scanError == null && treeDocuments.isEmpty()) {
+            if (hasScanned && !isScanning && scanError == null && treeDocumentCount == 0) {
                 Text(stringResource(R.string.no_mp3_in_folder))
             }
             if (treeDocuments.isNotEmpty()) {
                 Text(
-                    text = stringResource(R.string.tree_files_count, treeDocuments.size),
+                    text = stringResource(R.string.tree_files_count, treeDocumentCount),
                     style = MaterialTheme.typography.titleMedium
                 )
-                treeDocuments.take(FILE_PREVIEW_LIMIT).forEach { document ->
+                treeDocuments.forEach { document ->
                     Text(document.displayName, style = MaterialTheme.typography.bodyMedium)
                 }
-                if (treeDocuments.size > FILE_PREVIEW_LIMIT) {
+                if (treeDocumentCount > FILE_PREVIEW_LIMIT) {
                     Text(stringResource(R.string.preview_limit, FILE_PREVIEW_LIMIT))
                 }
             }
