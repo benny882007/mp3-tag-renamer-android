@@ -34,17 +34,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.benny882007.mptagrenamer.core.domain.MetadataField
+import com.benny882007.mptagrenamer.core.domain.MetadataFieldState
+import com.benny882007.mptagrenamer.core.metadata.MetadataReadResult
 import com.benny882007.mptagrenamer.core.storage.Mp3Document
 import com.benny882007.mptagrenamer.core.storage.Mp3DocumentFilter
 import com.benny882007.mptagrenamer.core.storage.SafDocumentRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val SAF_SELECTION_PREFERENCES = "saf_selection"
 private const val FILE_PREVIEW_LIMIT = 50
+
+private data class FileMetadataResult(
+    val displayName: String,
+    val result: SafMetadataReadResult
+)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
@@ -81,6 +91,11 @@ private fun MainScreen() {
     var hasScanned by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var scanError by remember { mutableStateOf<String?>(null) }
+    var isReading by remember { mutableStateOf(false) }
+    var readJob by remember { mutableStateOf<Job?>(null) }
+    var readProgress by remember { mutableStateOf(0) }
+    var readTotal by remember { mutableStateOf(0) }
+    var readResults by remember { mutableStateOf(emptyList<FileMetadataResult>()) }
 
     val filesPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments()
@@ -113,6 +128,9 @@ private fun MainScreen() {
                 releaseUnusedReadPermissions(contentResolver, previousUris, retainedUris)
 
                 selectedFiles = acceptedUris
+                readResults = emptyList()
+                readProgress = 0
+                readTotal = 0
                 selectionStore.saveSelectedFileUris(acceptedUris)
                 statusMessage = when {
                     acceptedUris.isEmpty() -> context.getString(R.string.no_mp3_files_selected)
@@ -173,12 +191,58 @@ private fun MainScreen() {
                 style = MaterialTheme.typography.bodyLarge
             )
 
-            Button(onClick = { filesPicker.launch(arrayOf("*/*")) }) {
+            Button(enabled = !isReading && !isScanning, onClick = { filesPicker.launch(arrayOf("*/*")) }) {
                 Text(stringResource(R.string.choose_mp3_files))
             }
             Text(stringResource(R.string.selected_files_count, selectedFiles.size))
 
-            Button(enabled = !isScanning, onClick = { treePicker.launch(null) }) {
+            Button(
+                enabled = selectedFiles.isNotEmpty() && !isReading && !isScanning,
+                onClick = {
+                    val filesToRead = selectedFiles.toList()
+                    readTotal = filesToRead.size
+                    readProgress = 0
+                    readResults = emptyList()
+                    readJob = scope.launch {
+                        isReading = true
+                        try {
+                            val service = SafMetadataReadService(contentResolver)
+                            filesToRead.forEachIndexed { index, uri ->
+                                currentCoroutineContext().ensureActive()
+                                val fileResult = withContext(Dispatchers.IO) {
+                                    val name = try {
+                                        queryDisplayName(contentResolver, uri)
+                                    } catch (_: Exception) {
+                                        null
+                                    } ?: uri.lastPathSegment ?: uri.toString()
+                                    FileMetadataResult(name, service.read(uri))
+                                }
+                                readResults = readResults + fileResult
+                                readProgress = index + 1
+                            }
+                            statusMessage = context.getString(
+                                R.string.metadata_read_complete,
+                                readProgress,
+                                readTotal
+                            )
+                        } catch (cancelled: CancellationException) {
+                            statusMessage = context.getString(
+                                R.string.metadata_read_cancelled,
+                                readProgress,
+                                readTotal
+                            )
+                            throw cancelled
+                        } finally {
+                            isReading = false
+                            readJob = null
+                        }
+                    }
+                }
+            ) {
+                Text(stringResource(R.string.read_selected_files))
+            }
+
+            Button(enabled = !isScanning && !isReading, onClick = { treePicker.launch(null) }) {
                 Text(stringResource(R.string.choose_folder))
             }
             Text(
@@ -188,7 +252,7 @@ private fun MainScreen() {
             )
 
             Button(
-                enabled = selectedTree != null && !isScanning,
+                enabled = selectedTree != null && !isScanning && !isReading,
                 onClick = {
                     val treeUri = selectedTree ?: return@Button
                     scanJob = scope.launch {
@@ -230,6 +294,13 @@ private fun MainScreen() {
                     Text(stringResource(R.string.cancel_scan))
                 }
             }
+            if (isReading) {
+                Text(stringResource(R.string.reading_progress, readProgress, readTotal))
+                CircularProgressIndicator()
+                TextButton(onClick = { readJob?.cancel() }) {
+                    Text(stringResource(R.string.cancel_reading))
+                }
+            }
             scanError?.let { error ->
                 Text(
                     text = stringResource(R.string.folder_scan_error, error),
@@ -246,6 +317,50 @@ private fun MainScreen() {
             if (hasScanned && !isScanning && !scanCancelled && scanError == null && treeDocumentCount == 0) {
                 Text(stringResource(R.string.no_mp3_in_folder))
             }
+            if (readResults.isNotEmpty()) {
+                Text(
+                    text = stringResource(R.string.metadata_results_count, readResults.size),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                readResults.take(FILE_PREVIEW_LIMIT).forEach { fileResult ->
+                    Surface(tonalElevation = 1.dp) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(fileResult.displayName, style = MaterialTheme.typography.titleMedium)
+                            when (val raw = fileResult.result.raw) {
+                                is MetadataReadResult.Failure -> Text(
+                                    stringResource(R.string.metadata_read_failure, raw.reason.name),
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                                MetadataReadResult.UnsupportedFile -> Text(
+                                    stringResource(R.string.metadata_unsupported_file),
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                                is MetadataReadResult.Success -> {
+                                    val metadata = fileResult.result.metadata
+                                    if (metadata != null) {
+                                        MetadataFieldText(stringResource(R.string.metadata_title), metadata.title)
+                                        MetadataFieldText(stringResource(R.string.metadata_artist), metadata.artist)
+                                        MetadataFieldText(stringResource(R.string.metadata_album), metadata.album)
+                                        MetadataFieldText(stringResource(R.string.metadata_album_artist), metadata.albumArtist)
+                                        MetadataFieldText(stringResource(R.string.metadata_track), metadata.track)
+                                        MetadataFieldText(stringResource(R.string.metadata_disc), metadata.disc)
+                                        MetadataFieldText(stringResource(R.string.metadata_year), metadata.year)
+                                        MetadataFieldText(stringResource(R.string.metadata_genre), metadata.genre)
+                                        MetadataFieldText(stringResource(R.string.metadata_composer), metadata.composer)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (readResults.size > FILE_PREVIEW_LIMIT) {
+                    Text(stringResource(R.string.preview_limit, FILE_PREVIEW_LIMIT))
+                }
+            }
+
             if (treeDocuments.isNotEmpty()) {
                 Text(
                     text = stringResource(R.string.tree_files_count, treeDocumentCount),
@@ -260,6 +375,60 @@ private fun MainScreen() {
             }
         }
     }
+}
+
+@Composable
+private fun MetadataFieldText(label: String, field: MetadataField) {
+    val context = LocalContext.current
+    Text(
+        context.getString(
+            R.string.metadata_field_value,
+            label,
+            formatMetadataState(context, field.selected)
+        )
+    )
+    if (field.alternatives.isNotEmpty()) {
+        val alternatives = field.alternatives.joinToString("; ") { state ->
+            val source = metadataStateSource(state)?.let {
+                context.getString(
+                    R.string.metadata_source,
+                    it.version.name,
+                    it.frameId ?: "ID3v1",
+                    it.byteOffset
+                )
+            }
+            if (source == null) formatMetadataState(context, state)
+            else "${formatMetadataState(context, state)} [${source}]"
+        }
+        Text(
+            context.getString(R.string.metadata_alternatives, alternatives),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+private fun formatMetadataState(context: Context, state: MetadataFieldState): String =
+    when (state) {
+        MetadataFieldState.Absent -> context.getString(R.string.metadata_absent)
+        is MetadataFieldState.Empty -> context.getString(R.string.metadata_empty)
+        is MetadataFieldState.Decoded -> state.values.joinToString(" / ")
+        is MetadataFieldState.Invalid -> context.getString(R.string.metadata_invalid, state.reason)
+        is MetadataFieldState.Unsupported -> context.getString(R.string.metadata_unsupported, state.reason)
+        is MetadataFieldState.AmbiguousLegacy -> context.getString(
+            R.string.metadata_ambiguous,
+            state.charsetName,
+            state.value
+        )
+    }
+
+private fun metadataStateSource(state: MetadataFieldState) = when (state) {
+    MetadataFieldState.Absent -> null
+    is MetadataFieldState.Empty -> state.source
+    is MetadataFieldState.Decoded -> state.source
+    is MetadataFieldState.Invalid -> state.source
+    is MetadataFieldState.Unsupported -> state.source
+    is MetadataFieldState.AmbiguousLegacy -> state.source
 }
 
 private fun queryDisplayName(contentResolver: ContentResolver, uri: Uri): String? {

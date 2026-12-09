@@ -22,4 +22,30 @@
     <string name="unknown_scan_error">неизвестная ошибка</string>
     <string name="no_mp3_in_folder">В выбранной папке MP3 не найдены.</string>
     <string name="preview_limit">Показаны первые %1$d файлов.</string>
+
+    <string name="read_selected_files">Прочитать теги выбранных MP3</string>
+    <string name="reading_progress">Чтение: %1$d из %2$d</string>
+    <string name="cancel_reading">Отменить чтение</string>
+    <string name="metadata_read_complete">Чтение завершено: %1$d из %2$d.</string>
+    <string name="metadata_read_cancelled">Чтение отменено: обработано %1$d из %2$d.</string>
+    <string name="metadata_results_count">Обработано файлов: %1$d</string>
+    <string name="metadata_read_failure">Ошибка чтения: %1$s</string>
+    <string name="metadata_unsupported_file">Неподдерживаемый тип файла.</string>
+    <string name="metadata_field_value">%1$s: %2$s</string>
+    <string name="metadata_absent">отсутствует</string>
+    <string name="metadata_empty">пустое поле</string>
+    <string name="metadata_invalid">ошибка декодирования (%1$s)</string>
+    <string name="metadata_unsupported">не поддерживается (%1$s)</string>
+    <string name="metadata_ambiguous">неоднозначная кодировка %1$s: %2$s</string>
+    <string name="metadata_alternatives">Другие источники: %1$s</string>
+    <string name="metadata_source">%1$s / %2$s @ %3$d</string>
+    <string name="metadata_title">Название</string>
+    <string name="metadata_artist">Исполнитель</string>
+    <string name="metadata_album">Альбом</string>
+    <string name="metadata_album_artist">Исполнитель альбома</string>
+    <string name="metadata_track">Трек</string>
+    <string name="metadata_disc">Диск</string>
+    <string name="metadata_year">Год</string>
+    <string name="metadata_genre">Жанр</string>
+    <string name="metadata_composer">Композитор</string>
 </resources>
