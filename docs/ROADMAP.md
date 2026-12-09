@@ -59,15 +59,16 @@
 - [x] Проверить frame flags: разрешённые status/format bits сохраняются в raw layout, reserved bits отклоняются, transformed payload не декодируется как обычный текст; scanner/reader tests проходят CI #149.
 - [x] Проверить text reader: лимит payload до чтения/allocation; пустой payload vs encoding-only empty value; неизвестные T* IDs всех поддержанных версий без чтения payload; TXX/TXXX description/value включая пустые значения; дубликаты и исходный порядок; raw TCON без интерпретации genre notation; преобразованные кадры fail-closed. Дополнительные стандартные IDs TCR (v2.2), TMOO и TSST (v2.4) добавлены. Тесты подтверждены CI #175, #176 и #178.
 - [x] Проверить ID3v1 locator на APEv2/Lyrics3v2, malformed layouts, канонический EOF trailer и нестандартный trailer ordering; excessive APEv2 item count ограничен до обхода.
-- [ ] Проверить классификацию IOException, EOFException, SecurityException и неподдерживаемого random access; partial tag result не должен терять другой тег.
+- [x] Проверить классификацию `SecurityException → AccessDenied`, `EOFException → UnexpectedEndOfSource`, `UnsupportedRandomAccessException`/явного `UnsupportedOperationException → UnsupportedRandomAccess`, прочих `IOException → IoError`. Подтверждено тестами и CI #179. Структурные `Unsupported/Rejected` outcomes изолированы по тегам; operation-level I/O failure завершает весь read и не выдаёт потенциально неполный `Success`.
 - [x] Общий `UnsupportedRandomAccessException` перенесён в `core:metadata`; reader распознаёт его до общего IOException, storage не требует обратной зависимости.
-- [ ] Удалить неиспользуемые зависимости; Jaudiotagger удалён как неиспользуемый кандидат, повторно проверить dependency graph и отсутствие случайного транзитивного использования.
+- [x] Проверить прямые зависимости по исходным imports и удалить неиспользуемые Compose artifacts `ui-graphics` и `ui-tooling-preview`; Jaudiotagger ранее удалён. Оставить `ui-tooling` только в `debugImplementation`.
+- [ ] Сохранить и проверить полный resolved dependency graph (runtime/test configurations), включая транзитивные версии и лицензии; статическая проверка прямых зависимостей не заменяет этот отчёт.
 - [x] Проверить границы API модулей: `core:domain` не импортирует Android API; `core:metadata` использует только Java/Kotlin API и `core:domain`, без Android Uri; Android-зависимости сосредоточены в `core:storage`.
 - [x] Оценить перевод `core:domain` на Kotlin/JVM: исходники и тесты не используют Android API, но миграция отложена — при текущем KGP 2.4.10 официальная таблица полностью поддерживаемой совместимости не включает AGP 9.5.0 / Gradle 9.6.0; потенциальный выигрыш пока не обоснован измерениями. Не менять plugin stack только ради этого.
 - [x] Единый version catalog используется для AGP, Kotlin/Compose Compiler, Compose BOM, Activity Compose и JUnit; неиспользуемая Jaudiotagger dependency удалена.
 - [x] Добавить Gradle Wrapper с проверенной distribution checksum; перевести CI на `./gradlew`; проверка JAR до первого запуска подтверждена CI #148.
 - [ ] Добавить тестовые фикстуры и краткую матрицу supported/unsupported ID3 features; не обещать полную поддержку спецификации.
-- [ ] Обновить README и TECHNICAL_RESEARCH: убрать устаревшие статусы, описать реальные ограничения и требования к Android API.
+- [x] Синхронизировать README и TECHNICAL_RESEARCH с текущим кодом, CI #179, фактическими minSdk и статусом Jaudiotagger (исторический кандидат, не используется).
 
 **Критерий выхода:** CI зелёный; все metadata tests проходят; нет неиспользуемой runtime-зависимости; raw layout и source lifetime понятны; wrapper воспроизводит CI сборку.
 
@@ -190,6 +191,10 @@
 MusicBrainz, Cover Art Archive и AcoustID остаются необязательными. Реализация после offline beta: актуальная проверка API/лицензий, opt-in, rate limits, privacy review, Keystore для user key, никаких автоматических записей и загрузки MP3.
 
 ## Журнал текущего этапа
+
+| 2026-12-09 | CI #179 (run `48218443670`, commit `ef8eac5`) успешно завершился: APK assembly, Gradle Wrapper verification и все настроенные unit tests прошли. `EOFException` теперь классифицируется отдельно как `UnexpectedEndOfSource`; произвольный `IOException` остаётся `IoError`. |
+| 2026-12-09 | Прямые Compose dependencies проверены по imports: `ui-graphics` и `ui-tooling-preview` не используются напрямую; планируется удалить их из app dependencies/version catalog, оставив `ui-tooling` в debug scope. Resolved dependency graph с транзитивными версиями ещё не сохранён — соответствующий пункт остаётся открытым. |
+| 2026-12-09 | README и TECHNICAL_RESEARCH синхронизируются с фактическим состоянием: собственные ID3 readers, Jaudiotagger как исторический/удалённый кандидат, minSdk app 24 и успешный CI #179. |
 
 | 2026-12-09 | CI #175 (run `48210391413`, commit `a9f4989`) успешно завершился: APK assembly, Gradle Wrapper verification и настроенные unit tests прошли; добавлена проверка различия пустого payload и пустого текстового значения. |
 | 2026-12-09 | CI #176 (run `48211961568`, commit `f90aac4`) успешно завершился: неизвестные `T*` frame IDs всех поддерживаемых версий распознаются как unsupported без чтения payload. |

@@ -1,14 +1,14 @@
 # Техническое исследование
 
-Дата обновления: 2026-12-06
+Дата обновления: 2026-12-09
 
-## 1. Краткий вывод
+## 1. Краткий вывод и текущее состояние
 
-Приложение должно сохранять текст метаданных как данные, не привязываясь к языку. ID3v2 имеет маркеры кодировки на уровне текстового кадра; ID3v1 — legacy-формат без маркера кодировки. Это принципиально разные случаи.
+Приложение сохраняет метаданные как Unicode-текст, не привязываясь к языку. ID3v2 задаёт кодировку на уровне текстового кадра; ID3v1 не содержит маркера кодировки, поэтому legacy charset передаётся явно вызывающим кодом.
 
-Кандидат библиотеки чтения: `io.github.darkstar085:jaudiotagger-kt:1.0.1`. По опубликованным исходникам в библиотеке есть ID3v2-декодер для четырёх стандартных кодировок и ID3v1-декодер с фиксированным ISO-8859-1. Библиотека пока не закрывает полностью требование пользовательского выбора кодировки для ID3v1 и диагностики некорректных байтовых последовательностей. Поддержку записи этой же библиотекой нельзя считать подтверждённой до отдельного аудита writer path.
+**Текущая реализация не использует Jaudiotagger.** Библиотека `io.github.darkstar085:jaudiotagger-kt:1.0.1` рассматривалась на этапе исследования, но была удалена как runtime dependency: проект использует собственные ID3v1 locator/parser/reader и ID3v2 scanner/text decoder. Writer не реализован. Ниже оставлен исторический анализ библиотеки как основание отказа от интеграции, а не описание текущего runtime.
 
-## 2. Библиотека ID3: чтение
+## 2. Историческая оценка Jaudiotagger Kotlin (не используется)
 
 - Проект: https://github.com/Darkstar085/Jaudiotagger-kotlin
 - Maven: `io.github.darkstar085:jaudiotagger-kt:1.0.1`
@@ -105,14 +105,14 @@
 | Язык | Kotlin |
 | UI | Jetpack Compose |
 | Доступ к файлам | SAF |
-| ID3 чтение | Jaudiotagger Kotlin — кандидат; требуется raw validation |
+| ID3 чтение | Собственные ID3v1 locator/parser/reader и ID3v2 scanner/text decoder; Jaudiotagger не используется |
 | ID3 запись | Не выбрана; отдельный аудит writer и round-trip тесты обязательны |
 | ID3v1 charset | ISO-8859-1 default + настраиваемый legacy charset при чтении; запись только при точной представимости |
 | ID3v2 charset | По версии тега и требованиям стандарта |
 | Внутреннее представление текста | Unicode String |
 | Транслитерация | Отдельный офлайн-режим только для имени файла |
 | Unicode normalization | Не менять по умолчанию |
-| Минимальный Android API | Предварительно 21; подтвердить прототипом |
+| Минимальный Android API | App minSdk 24; library modules minSdk 21 |
 | Сеть | Не добавлять сетевые разрешения |
 | Хранение | Локальные профили и журнал |
 | Запись | Через проверенный writer adapter и безопасный SAF workflow |
@@ -125,7 +125,7 @@
 - Compose BOM 2026.12.00.
 - compileSdk 37, targetSdk 36, provisional minSdk 21.
 
-Это выбор конфигурации, а не утверждение о состоявшейся сборке: Gradle sync/build ещё не запускались, так как текущая рабочая среда не содержит Android SDK и Gradle Wrapper.
+Конфигурация реально используется и подтверждена GitHub Actions CI #179: APK assembly, unit tests domain/metadata/storage и Gradle Wrapper verification прошли. App minSdk 24, targetSdk 36; compileSdk 37.1; JDK 17; Gradle Wrapper 9.6.0.
 
 Источники:
 - AGP 9.5.0: https://developer.android.com/build/releases/agp-9-5-0-release-notes
@@ -134,12 +134,12 @@
 
 ## 10. Состояние среды разработки
 
-В предыдущей проверке окружения были обнаружены Java 21, но не обнаружены установленный Gradle и Android SDK. В CI зафиксирован Gradle 9.6.0 и JDK 17; реальная сборка ожидает запуска workflow после доступного push/PR event.
+Локальное состояние среды разработки может отличаться; воспроизводимая проверка проекта выполняется через Gradle Wrapper. Последний подтверждённый workflow CI #179 использовал JDK 17 и Android SDK Platform 37.1 / Build Tools 37.0.0, собрал APK и выполнил unit tests трёх core-модулей.
 
 ## 11. Источники ID3 и SAF
 - Android `DocumentsContract`: https://developer.android.com/reference/android/provider/DocumentsContract
 - Android SAF: https://developer.android.com/training/data-storage/shared/documents-files
-- Jaudiotagger Kotlin README: https://github.com/Darkstar085/Jaudiotagger-kotlin
+- Jaudiotagger Kotlin README (исторический кандидат, не runtime dependency): https://github.com/Darkstar085/Jaudiotagger-kotlin
 - ID3 text encoding implementation: https://github.com/Darkstar085/Jaudiotagger-kotlin/blob/main/src/commonMain/kotlin/org/jaudiotagger/kt/tag/id3/Id3TextEncoding.kt
 - ID3v1 implementation: https://github.com/Darkstar085/Jaudiotagger-kotlin/blob/main/src/commonMain/kotlin/org/jaudiotagger/kt/tag/id3/Id3v1TagIo.kt
 

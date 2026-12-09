@@ -26,14 +26,14 @@ ID3v2 декодируется по маркеру кодировки каждо
 
 - `app` — Android UI и запуск приложения.
 - `core:domain` — модели метаданных и статусы декодирования.
-- `core:metadata` — граница чтения/записи ID3.
+- `core:metadata` — независимое чтение ID3v1, структурный разбор ID3v2 и декодирование поддерживаемых текстовых кадров; запись пока не реализована.
 - `core:storage` — граница Android SAF и операций с документами.
 
-Реализации чтения, записи, сканирования и переименования будут добавляться по этапам дорожной карты.
+Чтение ID3v1/ID3v2, bounded scanning/decoding и начальный SAF storage слой уже реализованы. Writer, resolver, пользовательские сценарии и переименование добавляются по этапам дорожной карты.
 
 ## Сборка
 
-Последняя проверенная CI конфигурация (CI #149): AGP 9.5.0, Kotlin/Compose Compiler plugin 2.4.10, Gradle 9.6.0, JDK 17, Compose BOM 2026.12.00, compileSdk 37 (minor 1), targetSdk 36, minSdk приложения 24. CI использует Gradle Wrapper 9.6.0 (distribution checksum и JAR SHA-256 проверяются до запуска сборки) и Android SDK Platform 37.1 / Build Tools 37.0.0. Gradle Wrapper 9.6.0 и проверка SHA-256 wrapper JAR до первого запуска подтверждены CI #148 (run `47977850270`); дистрибутив также закреплён по SHA-256. Для локальной сборки нужны JDK 17 и Android SDK; Gradle загружается Wrapper-ом.
+Последняя проверенная CI конфигурация (CI #179): AGP 9.5.0, Kotlin/Compose Compiler plugin 2.4.10, Gradle 9.6.0, JDK 17, Compose BOM 2026.12.00, compileSdk 37 (minor 1), targetSdk 36, minSdk приложения 24. CI использует Gradle Wrapper 9.6.0 (distribution checksum и JAR SHA-256 проверяются до запуска сборки) и Android SDK Platform 37.1 / Build Tools 37.0.0. Gradle Wrapper 9.6.0 и проверка SHA-256 wrapper JAR до первого запуска подтверждены CI #148 (run `47977850270`); дистрибутив также закреплён по SHA-256. Для локальной сборки нужны JDK 17 и Android SDK; Gradle загружается Wrapper-ом.
 
 ## Текущий статус
 
@@ -43,7 +43,7 @@ ID3v2 декодируется по маркеру кодировки каждо
 - Реализованы независимое чтение ID3v1 и структурное чтение ID3v2.2/2.3/2.4; strict text decoder, per-frame diagnostics и bounded reads.
 - Реализован SAF-backed random-access source; реальная проверка на устройствах и разных SAF providers ещё не выполнена.
 - Resolver, полноценный UI выбора файлов, шаблоны, транслитерация, безопасный writer и batch rename пока не реализованы.
-- Последний успешный CI #149 (run `47978687615`, commit `b10bbe2`) подтвердил сборку APK, unit-тесты domain/metadata, запуск Gradle Wrapper 9.6.0 и проверку его JAR до первого запуска. Регрессия #149 проверяет propagation IOException из ID3v1 trailer locator. CI #145 отдельно проверил ограничение числа элементов APEv2 и fail-closed поведение при чрезмерном item count. CI #134 подтвердил scanner regressions, CI #135 — дополнительные проверки text-frame reader, CI #141 — SAF probe error classification и сохранение ID3v2 при malformed trailing APEv2, CI #144 — точную классификацию UnsupportedOperationException и propagation IOException в SAF probe. Проба AGP 9.6.0 / Kotlin 2.4.20 завершилась ошибкой разрешения AGP plugin в CI #131; конфигурация возвращена.
+- Последний успешный CI #179 (run `48218443670`, commit `ef8eac5`) подтвердил APK assembly, Gradle Wrapper verification и unit tests `domain`, `metadata`, `storage`. Включает отдельную классификацию `EOFException` как `UnexpectedEndOfSource`. CI #178 подтвердил расширение стандартных ID3 text-frame IDs; CI #175/#176 — empty payload и неизвестные `T*` IDs. Более ранние регрессии scanner, SAF и APEv2 описаны в дорожной карте.
 - Текущий план реализации до бета-релиза: [дорожная карта](docs/ROADMAP.md).
 
 Проект пока не является готовым приложением для повседневной обработки музыкальной коллекции.
@@ -53,7 +53,7 @@ ID3v2 декодируется по маркеру кодировки каждо
 |---|---|
 | Android Gradle Plugin | 9.5.0 (последняя успешная CI конфигурация) |
 | Gradle | 9.6.0 (Gradle Wrapper, checksum закреплён) |
-| Kotlin / Compose Compiler plugin | 2.4.10 (CI #141 success) |
+| Kotlin / Compose Compiler plugin | 2.4.10 (CI #179 success) |
 | JDK | 17 |
 | Android SDK | compileSdk 37.1; Build Tools 37.0.0 |
 | Android API | minSdk 24, targetSdk 36 |
@@ -63,7 +63,7 @@ ID3v2 декодируется по маркеру кодировки каждо
 | Metadata | Собственные fail-closed ID3 readers/scanner; writer не реализован |
 | Storage | Android SAF; provider/device matrix ещё не проверена |
 
-Версии плагинов и библиотек централизованы в `gradle/libs.versions.toml`. Compose UI/Material3 версии получают из BOM. Jaudiotagger удалён как неиспользуемая зависимость. AGP 9.6.0 / Kotlin 2.4.20 не оставлены: CI #131 не смог разрешить AGP plugin marker. Текущий набор повторно подтверждён CI #149; возврат после неудачной пробы подтверждён CI #133.
+Версии плагинов и библиотек централизованы в `gradle/libs.versions.toml`. Compose UI/Material3 версии получают из BOM. Jaudiotagger удалён как неиспользуемая зависимость. AGP 9.6.0 / Kotlin 2.4.20 не оставлены: CI #131 не смог разрешить AGP plugin marker. Текущий набор повторно подтверждён CI #179; возврат после неудачной пробы подтверждён CI #133. Прямые Compose dependencies проверены по imports: отдельные `ui-graphics` и `ui-tooling-preview` не используются напрямую и удалены; `ui-tooling` оставлен только в `debugImplementation`.
 
 ## Безопасность
 
