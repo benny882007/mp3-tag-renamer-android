@@ -48,4 +48,12 @@
     <string name="metadata_year">Год</string>
     <string name="metadata_genre">Жанр</string>
     <string name="metadata_composer">Композитор</string>
+
+    <string name="profile_charset_label">Кодировка ID3v1 по умолчанию</string>
+    <string name="file_charset_label">Кодировка этого файла</string>
+    <string name="charset_format_default">Стандарт ID3v1: ISO-8859-1</string>
+    <string name="charset_inherit_profile">Профиль: %1$s</string>
+    <string name="charset_used">Использовано: %1$s</string>
+    <string name="charset_profile_saved">Кодировка профиля сохранена. Перечитайте выбранные файлы.</string>
+    <string name="charset_file_saved">Кодировка для «%1$s» сохранена. Перечитайте выбранные файлы.</string>
 </resources>

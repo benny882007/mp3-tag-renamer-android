@@ -17,8 +17,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.benny882007.mptagrenamer.core.domain.MetadataField
 import com.benny882007.mptagrenamer.core.domain.MetadataFieldState
+import com.benny882007.mptagrenamer.core.metadata.LegacyCharsetCatalog
 import com.benny882007.mptagrenamer.core.metadata.MetadataReadResult
 import com.benny882007.mptagrenamer.core.storage.Mp3Document
 import com.benny882007.mptagrenamer.core.storage.Mp3DocumentFilter
@@ -52,7 +56,9 @@ private const val SAF_SELECTION_PREFERENCES = "saf_selection"
 private const val FILE_PREVIEW_LIMIT = 50
 
 private data class FileMetadataResult(
+    val uri: Uri,
     val displayName: String,
+    val charsetNameUsed: String?,
     val result: SafMetadataReadResult
 )
 
@@ -79,9 +85,25 @@ private fun MainScreen() {
             context.getSharedPreferences(SAF_SELECTION_PREFERENCES, Context.MODE_PRIVATE)
         )
     }
+    val charsetSettingsStore = remember {
+        LegacyCharsetSettingsStore(
+            context.getSharedPreferences("legacy_charset_settings", Context.MODE_PRIVATE)
+        )
+    }
+    val charsetChoices = remember { LegacyCharsetCatalog.preferred().map { it.name() } }
     val scope = rememberCoroutineScope()
 
     var selectedFiles by remember { mutableStateOf(selectionStore.loadSelectedFileUris()) }
+    var profileCharsetName by remember {
+        mutableStateOf(charsetSettingsStore.loadProfileDefaultCharsetName())
+    }
+    var fileCharsetOverrides by remember {
+        mutableStateOf(
+            selectionStore.loadSelectedFileUris().mapNotNull { uri ->
+                charsetSettingsStore.loadFileOverride(uri)?.let { uri.toString() to it }
+            }.toMap()
+        )
+    }
     var selectedTree by remember { mutableStateOf(selectionStore.loadTreeUri()) }
     var treeDocuments by remember { mutableStateOf(emptyList<Mp3Document>()) }
     var treeDocumentCount by remember { mutableStateOf(0) }
@@ -128,6 +150,9 @@ private fun MainScreen() {
                 releaseUnusedReadPermissions(contentResolver, previousUris, retainedUris)
 
                 selectedFiles = acceptedUris
+                fileCharsetOverrides = acceptedUris.mapNotNull { uri ->
+                    charsetSettingsStore.loadFileOverride(uri)?.let { uri.toString() to it }
+                }.toMap()
                 readResults = emptyList()
                 readProgress = 0
                 readTotal = 0
@@ -191,6 +216,18 @@ private fun MainScreen() {
                 style = MaterialTheme.typography.bodyLarge
             )
 
+            CharsetSelector(
+                label = stringResource(R.string.profile_charset_label),
+                selectedName = profileCharsetName,
+                nullOptionLabel = stringResource(R.string.charset_format_default),
+                choices = charsetChoices,
+                onSelected = { name ->
+                    charsetSettingsStore.saveProfileDefaultCharsetName(name)
+                    profileCharsetName = name
+                    statusMessage = context.getString(R.string.charset_profile_saved)
+                }
+            )
+
             Button(enabled = !isReading && !isScanning, onClick = { filesPicker.launch(arrayOf("*/*")) }) {
                 Text(stringResource(R.string.choose_mp3_files))
             }
@@ -200,6 +237,8 @@ private fun MainScreen() {
                 enabled = selectedFiles.isNotEmpty() && !isReading && !isScanning,
                 onClick = {
                     val filesToRead = selectedFiles.toList()
+                    val overridesForRead = fileCharsetOverrides.toMap()
+                    val profileCharsetForRead = profileCharsetName
                     readTotal = filesToRead.size
                     readProgress = 0
                     readResults = emptyList()
@@ -215,7 +254,14 @@ private fun MainScreen() {
                                     } catch (_: Exception) {
                                         null
                                     } ?: uri.lastPathSegment ?: uri.toString()
-                                    FileMetadataResult(name, service.read(uri))
+                                    val charsetName = overridesForRead[uri.toString()] ?: profileCharsetForRead
+                                    val charset = charsetName?.let(LegacyCharsetCatalog::resolve)
+                                    FileMetadataResult(
+                                        uri = uri,
+                                        displayName = name,
+                                        charsetNameUsed = charsetName,
+                                        result = service.read(uri, charset)
+                                    )
                                 }
                                 readResults = readResults + fileResult
                                 readProgress = index + 1
@@ -329,6 +375,35 @@ private fun MainScreen() {
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(fileResult.displayName, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                stringResource(
+                                    R.string.charset_used,
+                                    fileResult.charsetNameUsed ?: context.getString(R.string.charset_format_default)
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            CharsetSelector(
+                                label = stringResource(R.string.file_charset_label),
+                                selectedName = fileCharsetOverrides[fileResult.uri.toString()],
+                                nullOptionLabel = context.getString(
+                                    R.string.charset_inherit_profile,
+                                    profileCharsetName ?: context.getString(R.string.charset_format_default)
+                                ),
+                                choices = charsetChoices,
+                                onSelected = { name ->
+                                    charsetSettingsStore.saveFileOverride(fileResult.uri, name)
+                                    fileCharsetOverrides = if (name == null) {
+                                        fileCharsetOverrides - fileResult.uri.toString()
+                                    } else {
+                                        fileCharsetOverrides + (fileResult.uri.toString() to name)
+                                    }
+                                    statusMessage = context.getString(
+                                        R.string.charset_file_saved,
+                                        fileResult.displayName
+                                    )
+                                }
+                            )
                             when (val raw = fileResult.result.raw) {
                                 is MetadataReadResult.Failure -> Text(
                                     stringResource(R.string.metadata_read_failure, raw.reason.name),
@@ -372,6 +447,43 @@ private fun MainScreen() {
                 if (treeDocumentCount > FILE_PREVIEW_LIMIT) {
                     Text(stringResource(R.string.preview_limit, FILE_PREVIEW_LIMIT))
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CharsetSelector(
+    label: String,
+    selectedName: String?,
+    nullOptionLabel: String,
+    choices: List<String>,
+    onSelected: (String?) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Column {
+        OutlinedButton(onClick = { expanded = true }) {
+            Text("$label: ${selectedName ?: nullOptionLabel}")
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            DropdownMenuItem(
+                text = { Text(nullOptionLabel) },
+                onClick = {
+                    expanded = false
+                    onSelected(null)
+                }
+            )
+            choices.forEach { charsetName ->
+                DropdownMenuItem(
+                    text = { Text(charsetName) },
+                    onClick = {
+                        expanded = false
+                        onSelected(charsetName)
+                    }
+                )
             }
         }
     }
