@@ -252,6 +252,49 @@ class SafDocumentRepositoryTest {
     }
 
     @Test
+    fun renameDoesNotCallProviderWhenRenameCapabilityIsAbsent() = runBlockingTest {
+        provider.addFile("read-only", "locked.mp3", "audio/mpeg", ROOT_ID, supportsRename = false)
+        val uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, "read-only")
+
+        val result = repository.rename(uri, "renamed.mp3")
+
+        assertEquals(RenameResult.Unsupported, result)
+        assertEquals(0, provider.renameCalls)
+    }
+
+    @Test
+    fun invalidRenameNamesAreRejectedBeforeProviderAccess() = runBlockingTest {
+        provider.addFile("valid", "valid.mp3", "audio/mpeg", ROOT_ID, supportsRename = true)
+        val uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, "valid")
+
+        listOf("", " ", ".", "..", "a/b", "a\\b", "bad\\u0000name").forEach { invalidName ->
+            val result = repository.rename(uri, invalidName)
+            assertTrue("Expected invalid name to fail: '$invalidName' -> $result", result is RenameResult.Failed)
+        }
+
+        assertEquals(0, provider.queryDocumentCalls)
+        assertEquals(0, provider.renameCalls)
+    }
+
+    @Test
+    fun renameMapsProviderAccessDenialToAccessDenied() = runBlockingTest {
+        provider.addFile("denied", "before.mp3", "audio/mpeg", ROOT_ID, supportsRename = true)
+        provider.renameFailure = SecurityException("permission denied")
+        val uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, "denied")
+
+        assertEquals(RenameResult.Failed("Access denied"), repository.rename(uri, "after.mp3"))
+    }
+
+    @Test
+    fun renameMapsUnsupportedProviderOperationToUnsupported() = runBlockingTest {
+        provider.addFile("unsupported", "before.mp3", "audio/mpeg", ROOT_ID, supportsRename = true)
+        provider.renameFailure = UnsupportedOperationException("rename is unsupported")
+        val uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, "unsupported")
+
+        assertEquals(RenameResult.Unsupported, repository.rename(uri, "after.mp3"))
+    }
+
+    @Test
     fun failedProviderRenameIsNotReportedAsUnsupported() = runBlockingTest {
         provider.addFile("failed-id", "before.mp3", "audio/mpeg", ROOT_ID, supportsRename = true)
         provider.renameFailure = IOException("provider operation failed")
@@ -354,7 +397,9 @@ private class InMemoryDocumentsProvider : DocumentsProvider() {
     )
 
     var normalizeRenamedNames: Boolean = false
-    var renameFailure: IOException? = null
+    var renameFailure: Exception? = null
+    var renameCalls: Int = 0
+    var queryDocumentCalls: Int = 0
     val inaccessibleDirectoryIds = mutableSetOf<String>()
     var blockChildQuery: Boolean = false
     val childQueryStarted = CountDownLatch(1)
@@ -370,6 +415,7 @@ private class InMemoryDocumentsProvider : DocumentsProvider() {
         MatrixCursor(projection ?: emptyArray())
 
     override fun queryDocument(documentId: String, projection: Array<out String>?): Cursor {
+        queryDocumentCalls++
         val entry = entries[documentId] ?: throw FileNotFoundException(documentId)
         return cursor(projection, entry)
     }
@@ -436,6 +482,7 @@ private class InMemoryDocumentsProvider : DocumentsProvider() {
     }
 
     override fun renameDocument(documentId: String, displayName: String): String {
+        renameCalls++
         renameFailure?.let { throw it }
         val entry = entries.remove(documentId) ?: throw FileNotFoundException(documentId)
         val newId = "$documentId-renamed"
