@@ -1,31 +1,78 @@
 package com.benny882007.mptagrenamer.core.domain
 
 /**
- * Text values are Unicode strings. No language assumption or transliteration is applied.
- * Decoding problems are represented explicitly instead of silently turning into empty values.
+ * UI-ready metadata values. Resolution and fallback are performed by a separate
+ * metadata layer; this model preserves the chosen state and every non-selected
+ * candidate with its source provenance.
  */
 data class AudioMetadata(
-    val artist: MetadataText? = null,
-    val title: MetadataText? = null,
-    val album: MetadataText? = null,
-    val albumArtist: MetadataText? = null,
-    val track: MetadataText? = null,
-    val disc: MetadataText? = null,
-    val year: MetadataText? = null,
-    val genre: MetadataText? = null,
-    val composer: MetadataText? = null
+    val artist: MetadataField = MetadataField(),
+    val title: MetadataField = MetadataField(),
+    val album: MetadataField = MetadataField(),
+    val albumArtist: MetadataField = MetadataField(),
+    val track: MetadataField = MetadataField(),
+    val disc: MetadataField = MetadataField(),
+    val year: MetadataField = MetadataField(),
+    val genre: MetadataField = MetadataField(),
+    val composer: MetadataField = MetadataField()
 )
 
-data class MetadataText(
-    val value: String,
-    val decodingStatus: DecodingStatus = DecodingStatus.Decoded
+/** The chosen candidate and all remaining candidates in source order. */
+data class MetadataField(
+    val selected: MetadataFieldState = MetadataFieldState.Absent,
+    val alternatives: List<MetadataFieldState> = emptyList()
 )
 
-enum class DecodingStatus {
-    Decoded,
-    InvalidSequence,
-    UnsupportedEncoding,
-    AmbiguousLegacyEncoding
+/**
+ * Explicit field state. Absent is different from an existing but empty tag field.
+ * Decoded values remain a list so ID3v2.4 multi-value frames are not flattened.
+ */
+sealed interface MetadataFieldState {
+    data object Absent : MetadataFieldState
+
+    data class Empty(
+        val source: MetadataSource
+    ) : MetadataFieldState
+
+    data class Decoded(
+        val values: List<String>,
+        val source: MetadataSource
+    ) : MetadataFieldState {
+        init {
+            require(values.isNotEmpty()) { "Decoded metadata must contain at least one value" }
+        }
+    }
+
+    data class Invalid(
+        val reason: String,
+        val source: MetadataSource
+    ) : MetadataFieldState
+
+    data class Unsupported(
+        val reason: String,
+        val source: MetadataSource
+    ) : MetadataFieldState
+
+    /** ID3v1 has no encoding marker; the decoded bytes may represent another legacy code page. */
+    data class AmbiguousLegacy(
+        val value: String,
+        val charsetName: String,
+        val source: MetadataSource
+    ) : MetadataFieldState
+}
+
+/** Location and decoding context for one metadata candidate. */
+data class MetadataSource(
+    val version: Id3Version,
+    val byteOffset: Long,
+    val frameId: String? = null,
+    val frameIndex: Int? = null,
+    val charsetName: String? = null
+) {
+    init {
+        require(byteOffset >= 0) { "Metadata source offset must not be negative" }
+        require(frameIndex == null || frameIndex >= 0) { "Frame index must not be negative" }
+    }
 }
 
 enum class Id3Version {
