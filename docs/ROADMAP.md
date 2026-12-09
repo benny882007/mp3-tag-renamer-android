@@ -192,6 +192,7 @@ MusicBrainz, Cover Art Archive и AcoustID остаются необязател
 
 ## Журнал текущего этапа
 
+| 2026-12-09 | CI #182 (run `48222579491`, commit `dbfd397`) завершился failure на компиляции `Id3BinaryFixtureTest`: `Triple` получил четыре аргумента, а destructuring ожидал `component4()`. Ошибка находится только в тестовом коде; ID3 production compilation прошла. Исправление — заменить `Triple` на локальную `FixtureCase`; фикстуры и матрица остаются непроверенными до зелёного CI. |
 | 2026-12-09 | CI #181 (run `48221256919`, commit `33c19b9`) завершился failure: 106 metadata tests, 1 failure в новом `Id3BinaryFixtureTest`. Причина — тест ожидал нормализованный ID `TIT2` для ID3v2.2, тогда как reader сохраняет исходный трёхсимвольный ID `TT2`. Исправляется ожидание теста; production reader не меняется. |
 | 2026-12-09 | CI #179 (run `48218443670`, commit `ef8eac5`) успешно завершился: APK assembly, Gradle Wrapper verification и все настроенные unit tests прошли. `EOFException` теперь классифицируется отдельно как `UnexpectedEndOfSource`; произвольный `IOException` остаётся `IoError`. |
 | 2026-12-09 | Неиспользуемые прямые Compose dependencies `ui-graphics` и `ui-tooling-preview` удалены из app dependencies/version catalog; `ui-tooling` оставлен в `debugImplementation`. CI #180 (run `48219764088`, commit `28217a3`) успешно подтвердил APK assembly и все настроенные unit tests. Полный resolved dependency graph с транзитивными версиями и лицензиями остаётся открытым. |

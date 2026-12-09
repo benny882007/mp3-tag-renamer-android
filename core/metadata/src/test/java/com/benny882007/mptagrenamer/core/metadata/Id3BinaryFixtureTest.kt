@@ -6,19 +6,25 @@ import org.junit.Test
 class Id3BinaryFixtureTest {
     @Test
     fun decodesTextFixturesForAllSupportedId3v2Versions() {
-        val cases = listOf(
-            Triple("id3v2_2_title.id3", 2, "TT2", listOf("Old title")),
-            Triple("id3v2_3_utf16_title.id3", 3, "TIT2", listOf("Привет")),
-            Triple("id3v2_4_utf8_multivalue.id3", 4, "TIT2", listOf("First title", "Second title"))
+        data class FixtureCase(
+            val name: String,
+            val version: Int,
+            val expectedFrameId: String,
+            val expectedValues: List<String>
         )
-        cases.forEach { (name, version, expectedFrameId, expectedValues) ->
-            val source = FixtureSource(fixture(name))
+        val cases = listOf(
+            FixtureCase("id3v2_2_title.id3", 2, "TT2", listOf("Old title")),
+            FixtureCase("id3v2_3_utf16_title.id3", 3, "TIT2", listOf("Привет")),
+            FixtureCase("id3v2_4_utf8_multivalue.id3", 4, "TIT2", listOf("First title", "Second title"))
+        )
+        cases.forEach { case ->
+            val source = FixtureSource(fixture(case.name))
             val layout = (Id3RawTagScanner.scan(source) as Id3ScanResult.Valid).layout
-            assertEquals(version, layout.majorVersion)
+            assertEquals(case.version, layout.majorVersion)
             val outcome = Id3TextFrameReader.read(source, layout).single()
                 as Id3TextFrameOutcome.Decoded
-            assertEquals(expectedFrameId, outcome.frame.id)
-            assertEquals(expectedValues, outcome.frame.values)
+            assertEquals(case.expectedFrameId, outcome.frame.id)
+            assertEquals(case.expectedValues, outcome.frame.values)
         }
     }
 
