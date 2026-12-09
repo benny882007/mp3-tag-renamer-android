@@ -10,6 +10,8 @@
     <string name="folder_selected">Папка выбрана</string>
     <string name="scan_folder">Найти MP3 в папке</string>
     <string name="scanning">Сканирование…</string>
+    <string name="cancel_scan">Отменить сканирование</string>
+    <string name="scan_cancelled">Сканирование отменено.</string>
     <string name="tree_files_count">Найдено MP3: %1$d</string>
     <string name="no_mp3_files_selected">MP3-файлы не выбраны или доступ к ним не удалось сохранить.</string>
     <string name="selection_saved">Сохранён выбор: %1$d MP3.</string>

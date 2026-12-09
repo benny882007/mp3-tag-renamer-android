@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,6 +39,7 @@ import com.benny882007.mptagrenamer.core.storage.Mp3DocumentFilter
 import com.benny882007.mptagrenamer.core.storage.SafDocumentRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -74,6 +76,8 @@ private fun MainScreen() {
     var treeDocuments by remember { mutableStateOf(emptyList<Mp3Document>()) }
     var treeDocumentCount by remember { mutableStateOf(0) }
     var isScanning by remember { mutableStateOf(false) }
+    var scanCancelled by remember { mutableStateOf(false) }
+    var scanJob by remember { mutableStateOf<Job?>(null) }
     var hasScanned by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var scanError by remember { mutableStateOf<String?>(null) }
@@ -141,6 +145,7 @@ private fun MainScreen() {
                     treeDocuments = emptyList()
                     treeDocumentCount = 0
                     hasScanned = false
+                    scanCancelled = false
                     scanError = null
                     statusMessage = context.getString(R.string.folder_selection_saved)
                 } else {
@@ -186,15 +191,20 @@ private fun MainScreen() {
                 enabled = selectedTree != null && !isScanning,
                 onClick = {
                     val treeUri = selectedTree ?: return@Button
-                    scope.launch {
+                    scanJob = scope.launch {
                         isScanning = true
                         hasScanned = true
+                        scanCancelled = false
+                        treeDocuments = emptyList()
+                        treeDocumentCount = 0
                         scanError = null
                         try {
                             val documents = SafDocumentRepository(contentResolver).listMp3(treeUri)
                             treeDocumentCount = documents.size
                             treeDocuments = documents.take(FILE_PREVIEW_LIMIT)
                         } catch (cancelled: CancellationException) {
+                            scanCancelled = true
+                            statusMessage = context.getString(R.string.scan_cancelled)
                             throw cancelled
                         } catch (error: Exception) {
                             scanError = error.message ?: context.getString(R.string.unknown_scan_error)
@@ -202,6 +212,7 @@ private fun MainScreen() {
                             treeDocumentCount = 0
                         } finally {
                             isScanning = false
+                            scanJob = null
                         }
                     }
                 }
@@ -215,6 +226,9 @@ private fun MainScreen() {
 
             if (isScanning) {
                 CircularProgressIndicator()
+                TextButton(onClick = { scanJob?.cancel() }) {
+                    Text(stringResource(R.string.cancel_scan))
+                }
             }
             scanError?.let { error ->
                 Text(
@@ -229,7 +243,7 @@ private fun MainScreen() {
                 )
             }
 
-            if (hasScanned && !isScanning && scanError == null && treeDocumentCount == 0) {
+            if (hasScanned && !isScanning && !scanCancelled && scanError == null && treeDocumentCount == 0) {
                 Text(stringResource(R.string.no_mp3_in_folder))
             }
             if (treeDocuments.isNotEmpty()) {
