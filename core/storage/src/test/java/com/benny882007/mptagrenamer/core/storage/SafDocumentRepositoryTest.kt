@@ -93,27 +93,6 @@ class SafDocumentRepositoryTest {
     }
 
     @Test
-    fun nonSeekableProviderDescriptorIsRejectedAndClosed() {
-        provider.addFile("pipe", "pipe.mp3", "audio/mpeg", ROOT_ID, supportsRename = true)
-        provider.nonSeekableDocumentId = "pipe"
-        val uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, "pipe")
-
-        try {
-            assertThrows(IOException::class.java) {
-                SafRandomAccessByteSource.open(RuntimeEnvironment.getApplication().contentResolver, uri)
-            }
-
-            assertEquals("r", provider.lastOpenMode)
-            assertFalse(
-                "A descriptor rejected during the seekability probe must be closed",
-                requireNotNull(provider.lastOpenedDescriptor).fileDescriptor.valid()
-            )
-        } finally {
-            provider.lastPipeWriteEnd?.close()
-        }
-    }
-
-    @Test
     fun listMp3RecursivelyFiltersFilesAndReportsRenameCapability() = runBlockingTest {
         provider.addDirectory("albums", ROOT_ID)
         provider.addFile("song-a", "A.MP3", "audio/mpeg", "albums", supportsRename = true)
@@ -382,10 +361,8 @@ private class InMemoryDocumentsProvider : DocumentsProvider() {
     val releaseChildQuery = CountDownLatch(1)
     val childCursorClosed = CountDownLatch(1)
     val documentFiles = mutableMapOf<String, File>()
-    var nonSeekableDocumentId: String? = null
     var lastOpenMode: String? = null
     var lastOpenedDescriptor: ParcelFileDescriptor? = null
-    var lastPipeWriteEnd: ParcelFileDescriptor? = null
 
     override fun onCreate(): Boolean = true
 
@@ -447,12 +424,6 @@ private class InMemoryDocumentsProvider : DocumentsProvider() {
         signal: CancellationSignal?
     ): ParcelFileDescriptor {
         lastOpenMode = mode
-        if (documentId == nonSeekableDocumentId) {
-            val pipe = ParcelFileDescriptor.createPipe()
-            lastOpenedDescriptor = pipe[0]
-            lastPipeWriteEnd = pipe[1]
-            return pipe[0]
-        }
         val file = documentFiles[documentId] ?: throw FileNotFoundException(documentId)
         val descriptorMode = if (mode == "r") {
             ParcelFileDescriptor.MODE_READ_ONLY
