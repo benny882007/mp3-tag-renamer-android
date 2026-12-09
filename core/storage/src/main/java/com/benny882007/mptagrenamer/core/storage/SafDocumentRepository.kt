@@ -94,7 +94,7 @@ class SafDocumentRepository(
                     contentResolver,
                     documentUri,
                     newDisplayName
-                ) ?: return@withContext RenameResult.Unsupported
+                ) ?: return@withContext RenameResult.Failed("Document provider could not complete rename")
 
                 // A provider may normalize the requested name. Refresh best-effort;
                 // never report failure after renameDocument has already succeeded.

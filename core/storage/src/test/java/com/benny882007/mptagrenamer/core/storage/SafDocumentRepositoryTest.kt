@@ -14,6 +14,7 @@ import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.provider.DocumentsProvider
 import java.io.FileNotFoundException
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -217,6 +218,17 @@ class SafDocumentRepositoryTest {
         )
     }
 
+    @Test
+    fun failedProviderRenameIsNotReportedAsUnsupported() = runBlockingTest {
+        provider.addFile("failed-id", "before.mp3", "audio/mpeg", ROOT_ID, supportsRename = true)
+        provider.renameFailure = IOException("provider operation failed")
+        val uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, "failed-id")
+
+        val result = repository.rename(uri, "after.mp3")
+
+        assertTrue("A failed rename must not be reported as unsupported: $result", result is RenameResult.Failed)
+    }
+
     private fun runBlockingTest(block: suspend () -> Unit) {
         kotlinx.coroutines.runBlocking { block() }
     }
@@ -309,6 +321,7 @@ private class InMemoryDocumentsProvider : DocumentsProvider() {
     )
 
     var normalizeRenamedNames: Boolean = false
+    var renameFailure: IOException? = null
     val inaccessibleDirectoryIds = mutableSetOf<String>()
     var blockChildQuery: Boolean = false
     val childQueryStarted = CountDownLatch(1)
@@ -376,6 +389,7 @@ private class InMemoryDocumentsProvider : DocumentsProvider() {
     ): ParcelFileDescriptor = throw FileNotFoundException(documentId)
 
     override fun renameDocument(documentId: String, displayName: String): String {
+        renameFailure?.let { throw it }
         val entry = entries.remove(documentId) ?: throw FileNotFoundException(documentId)
         val newId = "$documentId-renamed"
         entry.name = if (normalizeRenamedNames) "$displayName (provider)" else displayName
