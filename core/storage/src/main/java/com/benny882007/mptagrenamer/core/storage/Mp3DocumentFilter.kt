@@ -8,7 +8,7 @@ import java.util.Locale
  * The .mp3 suffix is required. A provider may omit MIME metadata or report a
  * generic binary type, but an explicit incompatible MIME type is not accepted.
  */
-internal object Mp3DocumentFilter {
+object Mp3DocumentFilter {
     private const val MIME_AUDIO_MPEG = "audio/mpeg"
     private const val MIME_AUDIO_MP3 = "audio/mp3"
     private const val MIME_BINARY = "application/octet-stream"

@@ -3,5 +3,21 @@
     <string name="app_name">MP3 Tag Renamer</string>
     <string name="screen_title">Переименование MP3</string>
     <string name="screen_description">Выберите папку с MP3-файлами. Приложение прочитает теги и подготовит безопасный предварительный просмотр новых имён.</string>
-    <string name="screen_status">Каркас приложения создан. Сканирование и чтение тегов будут добавлены на следующих этапах.</string>
+    <string name="choose_mp3_files">Выбрать MP3-файлы</string>
+    <string name="selected_files_count">Выбрано MP3: %1$d</string>
+    <string name="choose_folder">Выбрать папку</string>
+    <string name="no_folder_selected">Папка не выбрана</string>
+    <string name="folder_selected">Папка выбрана</string>
+    <string name="scan_folder">Найти MP3 в папке</string>
+    <string name="scanning">Сканирование…</string>
+    <string name="tree_files_count">Найдено MP3: %1$d</string>
+    <string name="no_mp3_files_selected">MP3-файлы не выбраны или доступ к ним не удалось сохранить.</string>
+    <string name="selection_saved">Сохранён выбор: %1$d MP3.</string>
+    <string name="selection_partial">Сохранено %1$d из %2$d документов. Остальные не MP3 или доступ к ним не удалось сохранить.</string>
+    <string name="folder_selection_saved">Доступ к папке сохранён.</string>
+    <string name="persist_permission_failed">Провайдер не предоставил постоянный доступ. Выберите ресурс повторно.</string>
+    <string name="folder_scan_error">Не удалось прочитать папку: %1$s</string>
+    <string name="unknown_scan_error">неизвестная ошибка</string>
+    <string name="no_mp3_in_folder">В выбранной папке MP3 не найдены.</string>
+    <string name="preview_limit">Показаны первые %1$d файлов.</string>
 </resources>
