@@ -126,12 +126,12 @@ class MetadataResolverTest {
     }
 
     @Test
-    fun id3v1TrackAndGenreIndexArePreservedAsRawValues() {
+    fun id3v1TrackAndGenreIndexResolveToReadableValues() {
         val result = success(id3v1 = legacyTag(track = 7, genreIndex = 17))
         val metadata = MetadataResolver.resolve(result)
 
         assertDecoded(metadata.track.selected, "7", Id3Version.V1, null)
-        assertDecoded(metadata.genre.selected, "17", Id3Version.V1, null)
+        assertDecoded(metadata.genre.selected, "Rock", Id3Version.V1, null)
     }
 
     @Test

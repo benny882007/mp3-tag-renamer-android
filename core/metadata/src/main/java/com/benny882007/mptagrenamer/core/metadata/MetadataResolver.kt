@@ -126,9 +126,8 @@ object MetadataResolver {
                 put(FieldName.Track, MetadataFieldState.Decoded(listOf(it.toString()), source))
             }
             if (tag.genreIndex != 255) {
-                // Keep the numeric ID3v1 genre index losslessly; display-name mapping
-                // belongs to a separate genre catalog, not this resolver.
-                put(FieldName.Genre, MetadataFieldState.Decoded(listOf(tag.genreIndex.toString()), source))
+                val genre = Id3v1GenreCatalog.displayName(tag.genreIndex) ?: tag.genreIndex.toString()
+                put(FieldName.Genre, MetadataFieldState.Decoded(listOf(genre), source))
             }
         }
     }
