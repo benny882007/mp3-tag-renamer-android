@@ -50,6 +50,7 @@ sealed interface Id3v2ScanOutcome {
 
 enum class MetadataReadFailure {
     AccessDenied,
+    UnexpectedEndOfSource,
     UnsupportedRandomAccess,
     InvalidMetadata,
     IoError

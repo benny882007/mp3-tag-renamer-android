@@ -1,5 +1,6 @@
 package com.benny882007.mptagrenamer.core.metadata
 
+import java.io.EOFException
 import java.io.IOException
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
@@ -98,6 +99,7 @@ class DefaultMp3MetadataReaderTest {
                 MetadataReadFailure.UnsupportedRandomAccess,
             UnsupportedOperationException("legacy not seekable") to
                 MetadataReadFailure.UnsupportedRandomAccess,
+            EOFException("source shortened during read") to MetadataReadFailure.UnexpectedEndOfSource,
             IOException("read failed") to MetadataReadFailure.IoError
         )
 

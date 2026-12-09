@@ -1,5 +1,6 @@
 package com.benny882007.mptagrenamer.core.metadata
 
+import java.io.EOFException
 import java.io.IOException
 import java.nio.charset.Charset
 
@@ -37,6 +38,8 @@ class DefaultMp3MetadataReader : Mp3MetadataReader {
             )
         } catch (_: SecurityException) {
             MetadataReadResult.Failure(MetadataReadFailure.AccessDenied)
+        } catch (_: EOFException) {
+            MetadataReadResult.Failure(MetadataReadFailure.UnexpectedEndOfSource)
         } catch (_: UnsupportedRandomAccessException) {
             MetadataReadResult.Failure(MetadataReadFailure.UnsupportedRandomAccess)
         } catch (_: UnsupportedOperationException) {
