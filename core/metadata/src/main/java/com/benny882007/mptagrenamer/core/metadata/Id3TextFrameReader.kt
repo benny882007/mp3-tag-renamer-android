@@ -12,6 +12,26 @@ package com.benny882007.mptagrenamer.core.metadata
 object Id3TextFrameReader {
     const val DEFAULT_MAX_TEXT_FRAME_PAYLOAD_BYTES = 1024 * 1024
 
+    private val v22TextFrameIds = setOf(
+        "TAL", "TBP", "TCM", "TCO", "TCP", "TDA", "TDY", "TEN", "TFT", "TIM",
+        "TT1", "TT2", "TT3", "TKE", "TLA", "TLE", "TMT", "TOA", "TOF", "TOL",
+        "TOR", "TOT", "TP1", "TP2", "TP3", "TP4", "TPA", "TPB", "TRC", "TRD",
+        "TRK", "TSI", "TSS", "TYE", "TXX"
+    )
+
+    private val v23TextFrameIds = setOf(
+        "TALB", "TBPM", "TCOM", "TCON", "TCOP", "TDAT", "TDLY", "TENC", "TEXT",
+        "TFLT", "TIME", "TIT1", "TIT2", "TIT3", "TKEY", "TLAN", "TLEN", "TMED",
+        "TOAL", "TOFN", "TOLY", "TOPE", "TORY", "TOWN", "TPE1", "TPE2", "TPE3",
+        "TPE4", "TPOS", "TPUB", "TRCK", "TRDA", "TRSN", "TRSO", "TSIZ", "TSRC",
+        "TSSE", "TYER", "TXXX"
+    )
+
+    private val v24TextFrameIds = v23TextFrameIds + setOf(
+        "TDEN", "TDOR", "TDRC", "TDRL", "TDTG", "TIPL", "TMCL", "TPRO", "TSOA",
+        "TSOP", "TSOT"
+    )
+
     fun read(
         source: RandomAccessByteSource,
         layout: Id3RawTagLayout,
@@ -23,6 +43,14 @@ object Id3TextFrameReader {
 
         return layout.frames.mapNotNull { frame ->
             if (!frame.id.startsWith("T")) return@mapNotNull null
+
+            if (!isKnownTextFrame(frame.id, layout.majorVersion)) {
+                return@mapNotNull Id3TextFrameOutcome.Unsupported(
+                    frame.id,
+                    frame.headerOffset,
+                    "Unknown text frame identifier for ID3v2.${layout.majorVersion}"
+                )
+            }
 
             val transformedFlag = transformedFlagReason(layout.majorVersion, frame.flags)
             if (transformedFlag != null) {
@@ -63,6 +91,14 @@ object Id3TextFrameReader {
             }
         }
     }
+
+    private fun isKnownTextFrame(id: String, majorVersion: Int): Boolean =
+        when (majorVersion) {
+            2 -> id in v22TextFrameIds
+            3 -> id in v23TextFrameIds
+            4 -> id in v24TextFrameIds
+            else -> false
+        }
 
     private fun decodeUserTextFrame(
         id: String,
