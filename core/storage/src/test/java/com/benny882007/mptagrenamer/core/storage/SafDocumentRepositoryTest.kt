@@ -93,6 +93,37 @@ class SafDocumentRepositoryTest {
     }
 
     @Test
+    fun forEachMp3PreservesBreadthFirstOrderAndDocumentDetails() = runBlockingTest {
+        provider.addDirectory("albums", ROOT_ID)
+        provider.addFile("root-song", "root.mp3", "audio/mpeg", ROOT_ID, supportsRename = true)
+        provider.addFile("album-song", "album.mp3", "audio/mpeg", "albums", supportsRename = false)
+
+        val streamed = mutableListOf<Mp3Document>()
+        repository.forEachMp3(treeUri) { streamed += it }
+
+        val listed = repository.listMp3(treeUri)
+        assertEquals(listed, streamed)
+        assertEquals(listOf("root.mp3", "album.mp3"), streamed.map { it.displayName })
+    }
+
+    @Test
+    fun forEachMp3StopsWhenConsumerCancels() = runBlockingTest {
+        provider.addFile("first", "first.mp3", "audio/mpeg", ROOT_ID, supportsRename = true)
+        provider.addFile("second", "second.mp3", "audio/mpeg", ROOT_ID, supportsRename = true)
+        val seen = mutableListOf<String>()
+
+        try {
+            repository.forEachMp3(treeUri) { document ->
+                seen += document.displayName
+                throw CancellationException("consumer stopped")
+            }
+            throw AssertionError("Expected callback cancellation")
+        } catch (_: CancellationException) {
+            assertEquals(listOf("first.mp3"), seen)
+        }
+    }
+
+    @Test
     fun listMp3RecursivelyFiltersFilesAndReportsRenameCapability() = runBlockingTest {
         provider.addDirectory("albums", ROOT_ID)
         provider.addFile("song-a", "A.MP3", "audio/mpeg", "albums", supportsRename = true)

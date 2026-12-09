@@ -26,13 +26,29 @@ class SafDocumentRepository(
     private val contentResolver: ContentResolver
 ) : DocumentRepository {
 
-    override suspend fun listMp3(treeUri: Uri): List<Mp3Document> = withContext(Dispatchers.IO) {
+    override suspend fun listMp3(treeUri: Uri): List<Mp3Document> {
+        val result = ArrayList<Mp3Document>()
+        forEachMp3(treeUri) { document -> result += document }
+        return result
+    }
+
+    /**
+     * Streams accepted MP3 documents in breadth-first traversal order.
+     *
+     * The callback runs on Dispatchers.IO after each directory cursor has been closed.
+     * A later provider error can occur after earlier callbacks have run; callers must
+     * treat an exception as an incomplete traversal and must not present partial results
+     * as a complete listing.
+     */
+    suspend fun forEachMp3(
+        treeUri: Uri,
+        onMp3: suspend (Mp3Document) -> Unit
+    ) = withContext(Dispatchers.IO) {
         require(DocumentsContract.isTreeUri(treeUri)) { "A SAF tree URI is required" }
 
         val rootDocumentId = DocumentsContract.getTreeDocumentId(treeUri)
         val pending = ArrayDeque<String>()
         val visited = HashSet<String>()
-        val result = ArrayList<Mp3Document>()
         pending.addLast(rootDocumentId)
 
         while (pending.isNotEmpty()) {
@@ -44,11 +60,12 @@ class SafDocumentRepository(
             val cursor = query(childrenUri, CHILD_PROJECTION)
                 ?: throw FileNotFoundException("The document provider returned no child cursor")
 
-            cursor.use {
+            val directoryDocuments = cursor.use {
                 val idColumn = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
                 val nameColumn = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
                 val mimeColumn = it.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
                 val flagsColumn = it.getColumnIndex(DocumentsContract.Document.COLUMN_FLAGS)
+                val discovered = ArrayList<Mp3Document>()
 
                 while (it.moveToNext()) {
                     currentCoroutineContext().ensureActive()
@@ -65,16 +82,21 @@ class SafDocumentRepository(
                         } else {
                             0L
                         }
-                        result += Mp3Document(
+                        discovered += Mp3Document(
                             uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId),
                             displayName = displayName!!,
                             canRename = (flags and DocumentsContract.Document.FLAG_SUPPORTS_RENAME.toLong()) != 0L
                         )
                     }
                 }
+                discovered
+            }
+
+            directoryDocuments.forEach { document ->
+                currentCoroutineContext().ensureActive()
+                onMp3(document)
             }
         }
-        result
     }
 
     override suspend fun rename(documentUri: Uri, newDisplayName: String): RenameResult =
