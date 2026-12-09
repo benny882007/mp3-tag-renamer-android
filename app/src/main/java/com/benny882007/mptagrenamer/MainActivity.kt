@@ -178,7 +178,7 @@ private fun MainScreen() {
             }
             Text(stringResource(R.string.selected_files_count, selectedFiles.size))
 
-            Button(onClick = { treePicker.launch(null) }) {
+            Button(enabled = !isScanning, onClick = { treePicker.launch(null) }) {
                 Text(stringResource(R.string.choose_folder))
             }
             Text(
