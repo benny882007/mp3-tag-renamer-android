@@ -17,20 +17,32 @@ mkdir -p "$OUT_DIR"
   ./gradlew --version
 } > "$OUT_DIR/environment.txt"
 
-# Include compile/runtime graphs and unit-test runtime graphs for every Android module.
-# These reports are generated from Gradle's resolved configurations, not the version catalog.
+# Resolve both build variants and unit-test compile/runtime classpaths for every Android module.
+# These reports reflect Gradle's selected components and conflict resolution, not just declared versions.
 configurations=(
   ":app|debugCompileClasspath"
   ":app|debugRuntimeClasspath"
+  ":app|releaseCompileClasspath"
+  ":app|releaseRuntimeClasspath"
+  ":app|debugUnitTestCompileClasspath"
   ":app|debugUnitTestRuntimeClasspath"
   ":core:domain|debugCompileClasspath"
   ":core:domain|debugRuntimeClasspath"
+  ":core:domain|releaseCompileClasspath"
+  ":core:domain|releaseRuntimeClasspath"
+  ":core:domain|debugUnitTestCompileClasspath"
   ":core:domain|debugUnitTestRuntimeClasspath"
   ":core:metadata|debugCompileClasspath"
   ":core:metadata|debugRuntimeClasspath"
+  ":core:metadata|releaseCompileClasspath"
+  ":core:metadata|releaseRuntimeClasspath"
+  ":core:metadata|debugUnitTestCompileClasspath"
   ":core:metadata|debugUnitTestRuntimeClasspath"
   ":core:storage|debugCompileClasspath"
   ":core:storage|debugRuntimeClasspath"
+  ":core:storage|releaseCompileClasspath"
+  ":core:storage|releaseRuntimeClasspath"
+  ":core:storage|debugUnitTestCompileClasspath"
   ":core:storage|debugUnitTestRuntimeClasspath"
 )
 
