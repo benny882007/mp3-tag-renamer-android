@@ -13,10 +13,13 @@ import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.provider.DocumentsProvider
+import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -57,6 +60,52 @@ class SafDocumentRepositoryTest {
         ShadowContentResolver.registerProviderInternal(AUTHORITY, provider)
         repository = SafDocumentRepository(resolver)
         treeUri = DocumentsContract.buildTreeDocumentUri(AUTHORITY, ROOT_ID)
+    }
+
+    @Test
+    fun safRandomAccessSourceReadsFromReadOnlyProviderDescriptorAndClosesIt() {
+        val file = File.createTempFile("saf-random-access", ".mp3")
+        try {
+            file.writeBytes(byteArrayOf(0, 1, 2, 3, 4, 5))
+            provider.documentFiles["seekable"] = file
+            val uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, "seekable")
+
+            val source = SafRandomAccessByteSource.open(
+                RuntimeEnvironment.getApplication().contentResolver,
+                uri
+            )
+            val descriptor = requireNotNull(provider.lastOpenedDescriptor)
+            try {
+                assertEquals("r", provider.lastOpenMode)
+                assertEquals(6L, source.size)
+                assertArrayEquals(byteArrayOf(3, 4), source.read(3, 2))
+                assertArrayEquals(byteArrayOf(0, 1), source.read(0, 2))
+            } finally {
+                source.close()
+            }
+
+            assertFalse("Closing the source must close its SAF descriptor", descriptor.fileDescriptor.valid())
+            assertThrows(IOException::class.java) { source.read(0, 1) }
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
+    fun nonSeekableProviderDescriptorIsRejectedAndClosed() {
+        provider.nonSeekableDocumentId = "pipe"
+        val uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, "pipe")
+
+        assertThrows(IOException::class.java) {
+            SafRandomAccessByteSource.open(RuntimeEnvironment.getApplication().contentResolver, uri)
+        }
+
+        assertEquals("r", provider.lastOpenMode)
+        assertFalse(
+            "A descriptor rejected during the seekability probe must be closed",
+            requireNotNull(provider.lastOpenedDescriptor).fileDescriptor.valid()
+        )
+        provider.lastPipeWriteEnd?.close()
     }
 
     @Test
@@ -327,6 +376,11 @@ private class InMemoryDocumentsProvider : DocumentsProvider() {
     val childQueryStarted = CountDownLatch(1)
     val releaseChildQuery = CountDownLatch(1)
     val childCursorClosed = CountDownLatch(1)
+    val documentFiles = mutableMapOf<String, File>()
+    var nonSeekableDocumentId: String? = null
+    var lastOpenMode: String? = null
+    var lastOpenedDescriptor: ParcelFileDescriptor? = null
+    var lastPipeWriteEnd: ParcelFileDescriptor? = null
 
     override fun onCreate(): Boolean = true
 
@@ -386,7 +440,24 @@ private class InMemoryDocumentsProvider : DocumentsProvider() {
         documentId: String,
         mode: String,
         signal: CancellationSignal?
-    ): ParcelFileDescriptor = throw FileNotFoundException(documentId)
+    ): ParcelFileDescriptor {
+        lastOpenMode = mode
+        if (documentId == nonSeekableDocumentId) {
+            val pipe = ParcelFileDescriptor.createPipe()
+            lastOpenedDescriptor = pipe[0]
+            lastPipeWriteEnd = pipe[1]
+            return pipe[0]
+        }
+        val file = documentFiles[documentId] ?: throw FileNotFoundException(documentId)
+        val descriptorMode = if (mode == "r") {
+            ParcelFileDescriptor.MODE_READ_ONLY
+        } else {
+            ParcelFileDescriptor.MODE_READ_WRITE
+        }
+        return ParcelFileDescriptor.open(file, descriptorMode).also {
+            lastOpenedDescriptor = it
+        }
+    }
 
     override fun renameDocument(documentId: String, displayName: String): String {
         renameFailure?.let { throw it }
