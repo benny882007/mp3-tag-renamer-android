@@ -82,12 +82,18 @@ jobs:
       - name: Generate resolved dependency reports
         run: bash scripts/dependency-audit.sh
 
+      - name: Generate CycloneDX SBOM
+        run: ./gradlew --no-configuration-cache --console=plain cyclonedxBom
+
       - name: Upload dependency audit reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: dependency-audit-${{ github.run_id }}-${{ github.run_attempt }}
-          path: build/reports/dependency-audit/
+          path: |
+            build/reports/dependency-audit/
+            build/reports/cyclonedx/
+            build/reports/cyclonedx-direct/
           if-no-files-found: warn
           retention-days: 30
 
