@@ -13,7 +13,7 @@ object Id3TextFrameReader {
     const val DEFAULT_MAX_TEXT_FRAME_PAYLOAD_BYTES = 1024 * 1024
 
     private val v22TextFrameIds = setOf(
-        "TAL", "TBP", "TCM", "TCO", "TCP", "TDA", "TDY", "TEN", "TFT", "TIM",
+        "TAL", "TBP", "TCM", "TCO", "TCP", "TCR", "TDA", "TDY", "TEN", "TFT", "TIM",
         "TT1", "TT2", "TT3", "TKE", "TLA", "TLE", "TMT", "TOA", "TOF", "TOL",
         "TOR", "TOT", "TP1", "TP2", "TP3", "TP4", "TPA", "TPB", "TRC", "TRD",
         "TRK", "TSI", "TSS", "TYE", "TXX"
@@ -28,8 +28,8 @@ object Id3TextFrameReader {
     )
 
     private val v24TextFrameIds = v23TextFrameIds + setOf(
-        "TDEN", "TDOR", "TDRC", "TDRL", "TDTG", "TIPL", "TMCL", "TPRO", "TSOA",
-        "TSOP", "TSOT"
+        "TDEN", "TDOR", "TDRC", "TDRL", "TDTG", "TIPL", "TMCL", "TMOO", "TPRO", "TSOA",
+        "TSOP", "TSOT", "TSST"
     )
 
     fun read(
