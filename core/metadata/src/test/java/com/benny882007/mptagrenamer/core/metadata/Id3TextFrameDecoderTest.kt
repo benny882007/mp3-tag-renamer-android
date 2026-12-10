@@ -90,6 +90,35 @@ class Id3TextFrameDecoderTest {
     }
 
     @Test
+    fun decodesUnicodeScriptAndCombiningMarkMatrixAsUtf8ForV24() {
+        val text = "Русский / café / 東京 / العربية / עברית / e\\u0301 / 🎵"
+        val payload = byteArrayOf(3) + text.toByteArray(StandardCharsets.UTF_8)
+
+        assertEquals(
+            Id3TextDecodeResult.Decoded(listOf(text)),
+            Id3TextFrameDecoder.decode(payload, 4)
+        )
+    }
+
+    @Test
+    fun decodesUnicodeScriptAndSupplementaryCharacterMatrixWithUtf16Bom() {
+        val text = "Русский / café / 東京 / العربية / עברית / e\\u0301 / 🎵"
+        val cases = listOf(
+            Triple(3, byteArrayOf(1, 0xff.toByte(), 0xfe.toByte()) +
+                text.toByteArray(StandardCharsets.UTF_16LE), text),
+            Triple(4, byteArrayOf(1, 0xfe.toByte(), 0xff.toByte()) +
+                text.toByteArray(StandardCharsets.UTF_16BE), text)
+        )
+
+        cases.forEach { (version, payload, expected) ->
+            assertEquals(
+                Id3TextDecodeResult.Decoded(listOf(expected)),
+                Id3TextFrameDecoder.decode(payload, version)
+            )
+        }
+    }
+
+    @Test
     fun rejectsUtf8EncodingInV23() {
         val result = Id3TextFrameDecoder.decode(byteArrayOf(3, 65), 3)
         assertEquals(Id3TextDecodeResult.UnsupportedEncoding(3, 3), result)
