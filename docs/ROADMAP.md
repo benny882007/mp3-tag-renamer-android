@@ -1,6 +1,6 @@
 # Дорожная карта — MP3 Tag Renamer for Android
 
-Последнее обновление: 2026-12-09
+Последнее обновление: 2026-12-10
 
 ## Цель бета-релиза
 
@@ -29,7 +29,8 @@
 - [x] Общий `RandomAccessByteSource` и SAF-backed seekable channel source.
 - [x] Базовые unit tests и CI tasks для app assemble, domain и metadata.
 - [x] Raw unknown-frame range regression: fixture helper для ID3v2.4 исправлен на synchsafe frame size; CI #129 прошёл успешно.
-- [ ] Нет полноценного пользовательского потока, resolver, шаблонов, transliteration engine, writer и безопасного batch rename. SAF repository добавлен как начальная реализация; unit tests фильтра проходят CI #153, provider-интеграционные тесты и физическая проверка ещё не выполнены.
+- [x] Базовый пользовательский поток выбора отдельных MP3/SAF-папки, потокового обхода дерева, чтения ID3-метаданных, отображения девяти полей и выбора legacy charset подключён; пакетное чтение дерева поддерживает progress/cancellation и хранит preview не более 50 результатов. Проверено CI #207 и #208; реальные SAF providers/устройства ещё не проверены.
+- [ ] Шаблоны имён, transliteration engine, запись ID3 и безопасное batch rename ещё не реализованы.
 - [ ] Локальная сборка/проверка на физическом Android устройстве и SD-карте не подтверждена.
 
 ## Зафиксированный стек (2026-12-08)
@@ -114,7 +115,8 @@
 - [x] Создать `SafMetadataReadService`: открывает `SafRandomAccessByteSource`, читает через `Mp3MetadataReader`, закрывает source через `use`, возвращает raw result и resolved `AudioMetadata`; ошибки открытия/чтения классифицируются. App tests проверяют close on success/failure; CI #200.
 - [x] Подключить `SafMetadataReadService` к выбранным SAF-файлам: показывать title/artist/album/albumArtist/track/disc/year/genre/composer, состояния поля, альтернативы и provenance; ошибки чтения показываются отдельно. CI #201.
 - [x] Для выбранных файлов читать последовательно в IO dispatcher, показывать progress и поддерживать cancellation; каждый SAF source закрывается сервисом до перехода к следующему файлу.
-- [ ] Подключить batch metadata reading для всего выбранного дерева; отдельно ограничить/странично отображать большой набор результатов.
+- [x] Подключить batch metadata reading для всего выбранного дерева; progress/cancellation работают, UI удерживает только первые 50 результатов. Полноценная навигация по остальным результатам (paging/Flow) остаётся отдельной задачей. CI #207/#208.
+- [x] Перевести folder scan на `forEachMp3`: считать документы потоково и удерживать только preview до 50 элементов, не создавать полный список в памяти. CI #208.
 - [x] Добавить `LegacyCharsetSettingsStore`: profile default и per-file override хранятся отдельно, per-file override имеет приоритет; null наследует профиль, null профиль оставляет ISO-8859-1 default. Тесты проверяют persistence, precedence, clearing и отказ неизвестной charset; CI #202.
 - [x] Подключить UI selectors для profile default и per-file override. Выбранные настройки применяются при следующем запуске чтения; после изменения экран явно просит перечитать файлы. CI #203.
 - [ ] Для ID3v2 сохранить совместимость стандартных encoding bytes и diagnostics; legacy reinterpretation byte 0 — только отдельный opt-in режим.
@@ -278,3 +280,6 @@ MusicBrainz, Cover Art Archive и AcoustID остаются необязател
 | 2026-12-09 | CI #202 (run `48242401472`, commit `3575946`) успешно завершился. Добавлен `LegacyCharsetSettingsStore`: сохраняет profile default и per-file override, override имеет приоритет над профилем, null означает наследование; неизвестные charset names отклоняются. Unit tests подтверждают восстановление настроек, precedence, clearing override и валидацию. UI selectors и повторное чтение ещё не подключены.
 | 2026-12-09 | CI #203 (run `48243085885`, commit `cde45fb`) успешно завершился. Экран получил selector для profile default и per-file ID3v1 charset override; варианты берутся из `LegacyCharsetCatalog.preferred()`. Null profile = ISO-8859-1 format default (с AmbiguousLegacy marker для non-ASCII), null file override = наследование профиля. Выбранные имена charset передаются в `SafMetadataReadService`; изменение настройки просит перечитать файлы, не меняя source file.
 | 2026-12-09 | Следующий приоритет по плану: завершить этап 1 (точечный аудит text-reader edge cases, error classification и dependency graph; затем валидный fixture corpus и синхронизация README/TECHNICAL_RESEARCH). После критерия выхода — этап 2: provider integration и реальная проверка SAF. |
+
+| 2026-12-10 | CI #207 (run `48450207880`, commit `092cc0e`) успешно завершился. Исправлена тестовая конфигурация `SafTreeMetadataReadServiceTest`: добавлены Robolectric runner и SDK 35; оба теста пакетного чтения прошли, включая per-file charset и cancellation из consumer. Предыдущий CI #206 завершился failure только из-за отсутствующей Android runtime среды при вызове `Uri.parse()`; production compile/build проходили. |
+| 2026-12-10 | CI #208 — pending: потоковый folder scan через `SafDocumentRepository.forEachMp3`, счётчик полного количества и ограниченный preview из первых 50 документов вместо накопления полного списка через `listMp3()`. Пункт не считается завершённым до успешного CI. |

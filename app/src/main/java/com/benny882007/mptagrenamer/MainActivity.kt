@@ -393,9 +393,16 @@ private fun MainScreen() {
                         treeDocumentCount = 0
                         scanError = null
                         try {
-                            val documents = SafDocumentRepository(contentResolver).listMp3(treeUri)
-                            treeDocumentCount = documents.size
-                            treeDocuments = documents.take(FILE_PREVIEW_LIMIT)
+                            var documentCount = 0
+                            val preview = ArrayList<Mp3Document>(FILE_PREVIEW_LIMIT)
+                            SafDocumentRepository(contentResolver).forEachMp3(treeUri) { document ->
+                                documentCount += 1
+                                if (preview.size < FILE_PREVIEW_LIMIT) {
+                                    preview += document
+                                }
+                            }
+                            treeDocumentCount = documentCount
+                            treeDocuments = preview
                         } catch (cancelled: CancellationException) {
                             scanCancelled = true
                             statusMessage = context.getString(R.string.scan_cancelled)
