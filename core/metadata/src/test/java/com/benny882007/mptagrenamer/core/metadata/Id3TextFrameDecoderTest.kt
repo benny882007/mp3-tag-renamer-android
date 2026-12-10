@@ -91,7 +91,7 @@ class Id3TextFrameDecoderTest {
 
     @Test
     fun decodesUnicodeScriptAndCombiningMarkMatrixAsUtf8ForV24() {
-        val text = "Русский / café / 東京 / العربية / עברית / e\\u0301 / 🎵"
+        val text = "Русский / café / 東京 / العربية / עברית / é / 🎵"
         val payload = byteArrayOf(3) + text.toByteArray(StandardCharsets.UTF_8)
 
         assertEquals(
@@ -102,7 +102,7 @@ class Id3TextFrameDecoderTest {
 
     @Test
     fun decodesUnicodeScriptAndSupplementaryCharacterMatrixWithUtf16Bom() {
-        val text = "Русский / café / 東京 / العربية / עברית / e\\u0301 / 🎵"
+        val text = "Русский / café / 東京 / العربية / עברית / é / 🎵"
         val cases = listOf(
             Triple(3, byteArrayOf(1, 0xff.toByte(), 0xfe.toByte()) +
                 text.toByteArray(StandardCharsets.UTF_16LE), text),
