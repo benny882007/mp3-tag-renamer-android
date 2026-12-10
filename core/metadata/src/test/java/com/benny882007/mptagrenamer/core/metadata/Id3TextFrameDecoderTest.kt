@@ -51,6 +51,19 @@ class Id3TextFrameDecoderTest {
     }
 
     @Test
+    fun decodesMultipleUtf16ValuesWithOneFrameBomForV24() {
+        val encoded = "Исполнитель".toByteArray(StandardCharsets.UTF_16LE) +
+            byteArrayOf(0, 0) +
+            "Гость 🎵".toByteArray(StandardCharsets.UTF_16LE)
+        val payload = byteArrayOf(1, 0xff.toByte(), 0xfe.toByte()) + encoded
+
+        assertEquals(
+            Id3TextDecodeResult.Decoded(listOf("Исполнитель", "Гость 🎵")),
+            Id3TextFrameDecoder.decode(payload, 4)
+        )
+    }
+
+    @Test
     fun decodesUtf16BigEndianForV24() {
         val text = "東京"
         val payload = byteArrayOf(2) + text.toByteArray(StandardCharsets.UTF_16BE)
