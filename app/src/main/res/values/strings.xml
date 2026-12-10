@@ -24,6 +24,11 @@
     <string name="preview_limit">Показаны первые %1$d файлов.</string>
 
     <string name="read_selected_files">Прочитать теги выбранных MP3</string>
+    <string name="read_folder_files">Прочитать теги всех MP3 в папке</string>
+    <string name="reading_folder_progress">Прочитано файлов: %1$d</string>
+    <string name="folder_metadata_read_complete">Чтение папки завершено: обработано файлов — %1$d.</string>
+    <string name="folder_metadata_read_cancelled">Чтение папки отменено: обработано файлов — %1$d.</string>
+    <string name="folder_metadata_read_error">Чтение прервано после %1$d файлов: %2$s. Результат неполный.</string>
     <string name="reading_progress">Чтение: %1$d из %2$d</string>
     <string name="cancel_reading">Отменить чтение</string>
     <string name="metadata_read_complete">Чтение завершено: %1$d из %2$d.</string>

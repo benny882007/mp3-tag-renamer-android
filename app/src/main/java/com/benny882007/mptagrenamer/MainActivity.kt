@@ -117,6 +117,9 @@ private fun MainScreen() {
     var readJob by remember { mutableStateOf<Job?>(null) }
     var readProgress by remember { mutableStateOf(0) }
     var readTotal by remember { mutableStateOf(0) }
+    var readResultCount by remember { mutableStateOf(0) }
+    var isReadingFolder by remember { mutableStateOf(false) }
+    var readError by remember { mutableStateOf<String?>(null) }
     var readResults by remember { mutableStateOf(emptyList<FileMetadataResult>()) }
 
     val filesPicker = rememberLauncherForActivityResult(
@@ -154,6 +157,8 @@ private fun MainScreen() {
                     charsetSettingsStore.loadFileOverride(uri)?.let { uri.toString() to it }
                 }.toMap()
                 readResults = emptyList()
+                readResultCount = 0
+                readError = null
                 readProgress = 0
                 readTotal = 0
                 selectionStore.saveSelectedFileUris(acceptedUris)
@@ -187,6 +192,9 @@ private fun MainScreen() {
                     selectionStore.saveTreeUri(uri)
                     treeDocuments = emptyList()
                     treeDocumentCount = 0
+                    readResults = emptyList()
+                    readResultCount = 0
+                    readError = null
                     hasScanned = false
                     scanCancelled = false
                     scanError = null
@@ -241,9 +249,12 @@ private fun MainScreen() {
                     val profileCharsetForRead = profileCharsetName
                     readTotal = filesToRead.size
                     readProgress = 0
+                    readResultCount = 0
+                    readError = null
                     readResults = emptyList()
                     readJob = scope.launch {
                         isReading = true
+                        isReadingFolder = false
                         try {
                             val service = SafMetadataReadService(contentResolver)
                             filesToRead.forEachIndexed { index, uri ->
@@ -263,7 +274,10 @@ private fun MainScreen() {
                                         result = service.read(uri, charset)
                                     )
                                 }
-                                readResults = readResults + fileResult
+                                readResultCount = index + 1
+                                if (readResults.size < FILE_PREVIEW_LIMIT) {
+                                    readResults = readResults + fileResult
+                                }
                                 readProgress = index + 1
                             }
                             statusMessage = context.getString(
@@ -280,6 +294,7 @@ private fun MainScreen() {
                             throw cancelled
                         } finally {
                             isReading = false
+                            isReadingFolder = false
                             readJob = null
                         }
                     }
@@ -296,6 +311,75 @@ private fun MainScreen() {
                     if (selectedTree == null) R.string.no_folder_selected else R.string.folder_selected
                 )
             )
+
+            Button(
+                enabled = selectedTree != null && !isScanning && !isReading,
+                onClick = {
+                    val treeUri = selectedTree ?: return@Button
+                    val overridesForRead = fileCharsetOverrides.toMap()
+                    val profileCharsetForRead = profileCharsetName
+                    readProgress = 0
+                    readTotal = 0
+                    readResultCount = 0
+                    readResults = emptyList()
+                    readError = null
+                    readJob = scope.launch {
+                        isReading = true
+                        isReadingFolder = true
+                        try {
+                            val repository = SafDocumentRepository(contentResolver)
+                            val fileReader = SafMetadataReadService(contentResolver)
+                            val treeReader = SafTreeMetadataReadService(
+                                forEachMp3 = { uri, onMp3 -> repository.forEachMp3(uri, onMp3) },
+                                readDocument = fileReader::read
+                            )
+                            val processed = treeReader.read(
+                                treeUri = treeUri,
+                                charsetNameFor = { uri ->
+                                    overridesForRead[uri.toString()] ?: profileCharsetForRead
+                                },
+                                charsetResolver = LegacyCharsetCatalog::resolve
+                            ) { item ->
+                                val fileResult = FileMetadataResult(
+                                    uri = item.document.uri,
+                                    displayName = item.document.displayName,
+                                    charsetNameUsed = item.charsetNameUsed,
+                                    result = item.result
+                                )
+                                withContext(Dispatchers.Main.immediate) {
+                                    readResultCount += 1
+                                    readProgress = readResultCount
+                                    if (readResults.size < FILE_PREVIEW_LIMIT) {
+                                        readResults = readResults + fileResult
+                                    }
+                                }
+                            }
+                            statusMessage = context.getString(
+                                R.string.folder_metadata_read_complete,
+                                processed
+                            )
+                        } catch (cancelled: CancellationException) {
+                            statusMessage = context.getString(
+                                R.string.folder_metadata_read_cancelled,
+                                readProgress
+                            )
+                            throw cancelled
+                        } catch (error: Exception) {
+                            readError = context.getString(
+                                R.string.folder_metadata_read_error,
+                                readProgress,
+                                error.message ?: context.getString(R.string.unknown_scan_error)
+                            )
+                        } finally {
+                            isReading = false
+                            isReadingFolder = false
+                            readJob = null
+                        }
+                    }
+                }
+            ) {
+                Text(stringResource(R.string.read_folder_files))
+            }
 
             Button(
                 enabled = selectedTree != null && !isScanning && !isReading,
@@ -341,7 +425,13 @@ private fun MainScreen() {
                 }
             }
             if (isReading) {
-                Text(stringResource(R.string.reading_progress, readProgress, readTotal))
+                Text(
+                    if (isReadingFolder) {
+                        stringResource(R.string.reading_folder_progress, readProgress)
+                    } else {
+                        stringResource(R.string.reading_progress, readProgress, readTotal)
+                    }
+                )
                 CircularProgressIndicator()
                 TextButton(onClick = { readJob?.cancel() }) {
                     Text(stringResource(R.string.cancel_reading))
@@ -353,6 +443,9 @@ private fun MainScreen() {
                     color = MaterialTheme.colorScheme.error
                 )
             }
+            readError?.let { error ->
+                Text(text = error, color = MaterialTheme.colorScheme.error)
+            }
             statusMessage?.let { message ->
                 Text(
                     text = message,
@@ -363,9 +456,9 @@ private fun MainScreen() {
             if (hasScanned && !isScanning && !scanCancelled && scanError == null && treeDocumentCount == 0) {
                 Text(stringResource(R.string.no_mp3_in_folder))
             }
-            if (readResults.isNotEmpty()) {
+            if (readResultCount > 0) {
                 Text(
-                    text = stringResource(R.string.metadata_results_count, readResults.size),
+                    text = stringResource(R.string.metadata_results_count, readResultCount),
                     style = MaterialTheme.typography.titleMedium
                 )
                 readResults.take(FILE_PREVIEW_LIMIT).forEach { fileResult ->
@@ -431,7 +524,7 @@ private fun MainScreen() {
                         }
                     }
                 }
-                if (readResults.size > FILE_PREVIEW_LIMIT) {
+                if (readResultCount > FILE_PREVIEW_LIMIT) {
                     Text(stringResource(R.string.preview_limit, FILE_PREVIEW_LIMIT))
                 }
             }
