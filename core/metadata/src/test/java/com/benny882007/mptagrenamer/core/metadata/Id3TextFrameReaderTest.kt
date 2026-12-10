@@ -162,6 +162,24 @@ class Id3TextFrameReaderTest {
     }
 
     @Test
+    fun readsMultipleUtf16ValuesFromSingleV24FrameAndPreservesCharset() {
+        val encoded = "Исполнитель".toByteArray(Charsets.UTF_16LE) +
+            byteArrayOf(0, 0) +
+            "Гость 🎵".toByteArray(Charsets.UTF_16LE)
+        val payload = byteArrayOf(1, 0xff.toByte(), 0xfe.toByte()) + encoded
+        val source = ByteArraySource(tag(4, frame34(4, "TPE1", payload)))
+        val layout = (Id3RawTagScanner.scan(source) as Id3ScanResult.Valid).layout
+
+        val result = Id3TextFrameReader.read(source, layout)
+
+        val decoded = (result.single() as Id3TextFrameOutcome.Decoded).frame
+        assertEquals("TPE1", decoded.id)
+        assertEquals(listOf("Исполнитель", "Гость 🎵"), decoded.values)
+        assertEquals("UTF-16LE", decoded.charsetName)
+        assertEquals(layout.frames.single().headerOffset, decoded.headerOffset)
+    }
+
+    @Test
     fun preservesDuplicateTextFramesAndOriginalOrder() {
         val bytes = tag(
             4,
