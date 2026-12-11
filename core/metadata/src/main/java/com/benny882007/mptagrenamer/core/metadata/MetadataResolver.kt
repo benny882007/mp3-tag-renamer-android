@@ -51,7 +51,7 @@ object MetadataResolver {
         if (outcome !is Id3v2ScanOutcome.Found) return emptyMap()
 
         val version = outcome.layout.majorVersion.toId3Version()
-        val candidates = outcome.textFrames.mapIndexedNotNull { index, frame ->
+        val candidates = outcome.textFrames.mapNotNull { frame ->
             val frameId: String
             val offset: Long
             val state: MetadataFieldState
@@ -64,7 +64,9 @@ object MetadataResolver {
                         version = version,
                         byteOffset = offset,
                         frameId = frameId,
-                        frameIndex = index,
+                        frameIndex = outcome.layout.frames
+                            .indexOfFirst { it.headerOffset == offset }
+                            .takeIf { it >= 0 },
                         charsetName = frame.frame.charsetName
                     )
                     state = if (frame.frame.values.isEmpty() || frame.frame.values.all(String::isEmpty)) {

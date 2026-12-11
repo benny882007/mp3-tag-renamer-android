@@ -153,6 +153,34 @@ class MetadataResolverTest {
     }
 
     @Test
+    fun frameIndexPointsToOriginalTagFrameIncludingSkippedNonTextFrames() {
+        val rawFrames = listOf(
+            Id3RawFrame("APIC", 10, 20, 1, 0, 21),
+            Id3RawFrame("TIT2", 21, 31, 2, 0, 33)
+        )
+        val result = MetadataReadResult.Success(
+            id3v1 = Id3v1TagReadResult.NotPresent,
+            id3v2 = Id3v2ScanOutcome.Found(
+                layout = Id3RawTagLayout(
+                    majorVersion = 4,
+                    revision = 0,
+                    tagSize = 23,
+                    tagEndOffset = 33,
+                    audioDataStartOffset = 33,
+                    frames = rawFrames,
+                    paddingStartOffset = null
+                ),
+                textFrames = listOf(decoded("TIT2", 21, "Title"))
+            )
+        )
+
+        val selected = MetadataResolver.resolve(result).title.selected as MetadataFieldState.Decoded
+
+        assertEquals(1, selected.source.frameIndex)
+        assertEquals(21L, selected.source.byteOffset)
+    }
+
+    @Test
     fun id3v2CharsetIsRetainedInFieldProvenance() {
         val result = success(
             majorVersion = 4,
