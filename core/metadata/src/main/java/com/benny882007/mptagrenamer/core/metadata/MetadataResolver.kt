@@ -55,6 +55,9 @@ object MetadataResolver {
             val frameId: String
             val offset: Long
             val state: MetadataFieldState
+            val frameIndex = outcome.layout.frames
+                .indexOfFirst { it.headerOffset == frame.headerOffset }
+                .takeIf { it >= 0 }
 
             when (frame) {
                 is Id3TextFrameOutcome.Decoded -> {
@@ -81,7 +84,7 @@ object MetadataResolver {
                     offset = frame.headerOffset
                     state = MetadataFieldState.Invalid(
                         reason = frame.reason,
-                        source = MetadataSource(version, offset, frameId, index)
+                        source = MetadataSource(version, offset, frameId, frameIndex)
                     )
                 }
                 is Id3TextFrameOutcome.Unsupported -> {
@@ -89,7 +92,7 @@ object MetadataResolver {
                     offset = frame.headerOffset
                     state = MetadataFieldState.Unsupported(
                         reason = frame.reason,
-                        source = MetadataSource(version, offset, frameId, index)
+                        source = MetadataSource(version, offset, frameId, frameIndex)
                     )
                 }
             }
