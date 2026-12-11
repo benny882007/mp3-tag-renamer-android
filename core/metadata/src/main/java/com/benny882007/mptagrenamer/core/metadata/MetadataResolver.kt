@@ -75,7 +75,7 @@ object MetadataResolver {
                         MetadataFieldState.Decoded(frame.frame.values, source)
                     }
                 }
-                is Id3TextFrameOutcome.DecodedUserText -> return@mapIndexedNotNull null
+                is Id3TextFrameOutcome.DecodedUserText -> return@mapNotNull null
                 is Id3TextFrameOutcome.Invalid -> {
                     frameId = frame.id
                     offset = frame.headerOffset
@@ -94,7 +94,7 @@ object MetadataResolver {
                 }
             }
 
-            val field = mapFrameId(frameId) ?: return@mapIndexedNotNull null
+            val field = mapFrameId(frameId) ?: return@mapNotNull null
             Candidate(field, state, framePriority(field, frameId, outcome.layout.majorVersion))
         }
 
