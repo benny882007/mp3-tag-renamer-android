@@ -181,6 +181,40 @@ class MetadataResolverTest {
     }
 
     @Test
+    fun diagnosticOutcomesKeepOriginalFrameIndexesAfterSkippedNonTextFrames() {
+        val rawFrames = listOf(
+            Id3RawFrame("APIC", 10, 20, 1, 0, 21),
+            Id3RawFrame("TIT2", 21, 31, 2, 0, 33),
+            Id3RawFrame("TPE1", 33, 43, 3, 0, 45)
+        )
+        val result = MetadataReadResult.Success(
+            id3v1 = Id3v1TagReadResult.NotPresent,
+            id3v2 = Id3v2ScanOutcome.Found(
+                layout = Id3RawTagLayout(
+                    majorVersion = 4,
+                    revision = 0,
+                    tagSize = 35,
+                    tagEndOffset = 45,
+                    audioDataStartOffset = 45,
+                    frames = rawFrames,
+                    paddingStartOffset = null
+                ),
+                textFrames = listOf(
+                    Id3TextFrameOutcome.Invalid("TIT2", 21, "Invalid text"),
+                    Id3TextFrameOutcome.Unsupported("TPE1", 33, "Unsupported encoding")
+                )
+            )
+        )
+
+        val metadata = MetadataResolver.resolve(result)
+        val invalid = metadata.title.selected as MetadataFieldState.Invalid
+        val unsupported = metadata.artist.selected as MetadataFieldState.Unsupported
+
+        assertEquals(1, invalid.source.frameIndex)
+        assertEquals(2, unsupported.source.frameIndex)
+    }
+
+    @Test
     fun id3v2CharsetIsRetainedInFieldProvenance() {
         val result = success(
             majorVersion = 4,
