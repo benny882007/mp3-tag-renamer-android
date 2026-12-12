@@ -66,6 +66,18 @@ class Id3TextFrameReaderTest {
 
 
     @Test
+    fun retainsKnownCharsetWhenTextSequenceIsInvalid() {
+        val source = ByteArraySource(
+            tag(4, frame34(4, "TIT2", byteArrayOf(3, 0xc3.toByte(), 0x28)))
+        )
+        val layout = (Id3RawTagScanner.scan(source) as Id3ScanResult.Valid).layout
+
+        val invalid = Id3TextFrameReader.read(source, layout).single() as Id3TextFrameOutcome.Invalid
+
+        assertEquals("UTF-8", invalid.charsetName)
+    }
+
+    @Test
     fun recognizesLessCommonStandardTextFrames() {
         val cases = listOf(
             Triple(2, frame22("TCR", byteArrayOf(0) + "Copyright".toByteArray(Charsets.ISO_8859_1)), "Copyright"),
