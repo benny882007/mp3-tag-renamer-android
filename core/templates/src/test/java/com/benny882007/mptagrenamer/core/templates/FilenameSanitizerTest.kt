@@ -7,11 +7,11 @@ import org.junit.Test
 class FilenameSanitizerTest {
 
     @Test
-    fun replacesPathSeparatorsNullAndControlCharacters() {
+    fun replacesSlashNullAndControlCharacters() {
         val result = success(FilenameSanitizer.sanitize("A/B\\C\u0000D\u0001"))
 
         assertEquals("A_B\\C_D_", result.value)
-        assertEquals(4, result.changes.filterIsInstance<FilenameSanitizationChange.ReplacedCodePoint>().size)
+        assertEquals(3, result.changes.filterIsInstance<FilenameSanitizationChange.ReplacedCodePoint>().size)
     }
 
     @Test
