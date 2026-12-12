@@ -64,8 +64,8 @@ class DefaultMp3MetadataReaderTest {
     }
 
     @Test
-    fun retainsValidId3v1WhenId3v2IsUnsupported() {
-        val unsupportedV2 = id3v2Tag(flags = 0x80)
+    fun retainsValidId3v1WhenId3v2HasUnsupportedFooter() {
+        val unsupportedV2 = id3v2Tag(flags = 0x10)
         val result = read(ByteArraySource(unsupportedV2 + id3v1Tag()))
             as MetadataReadResult.Success
 
