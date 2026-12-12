@@ -55,6 +55,7 @@ import kotlinx.coroutines.withContext
 
 private const val SAF_SELECTION_PREFERENCES = "saf_selection"
 private const val FILE_PREVIEW_LIMIT = 50
+private const val DEFAULT_FILENAME_TEMPLATE = "{artist} - {title}[ ({album})]"
 
 private data class FileMetadataResult(
     val uri: Uri,
@@ -122,6 +123,7 @@ private fun MainScreen() {
     var isReadingFolder by remember { mutableStateOf(false) }
     var readError by remember { mutableStateOf<String?>(null) }
     var readResults by remember { mutableStateOf(emptyList<FileMetadataResult>()) }
+    var filenameTemplateText by remember { mutableStateOf(DEFAULT_FILENAME_TEMPLATE) }
 
     val filesPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments()
@@ -468,6 +470,13 @@ private fun MainScreen() {
                 Text(
                     text = stringResource(R.string.metadata_results_count, readResultCount),
                     style = MaterialTheme.typography.titleMedium
+                )
+                FilenameTemplatePreview(
+                    items = readResults.take(FILE_PREVIEW_LIMIT).map { item ->
+                        FilenamePreviewInput(item.displayName, item.result.metadata)
+                    },
+                    template = filenameTemplateText,
+                    onTemplateChange = { filenameTemplateText = it }
                 )
                 readResults.take(FILE_PREVIEW_LIMIT).forEach { fileResult ->
                     Surface(tonalElevation = 1.dp) {

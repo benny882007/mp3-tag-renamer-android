@@ -65,4 +65,43 @@
     <string name="charset_used">Использовано: %1$s</string>
     <string name="charset_profile_saved">Кодировка профиля сохранена. Перечитайте выбранные файлы.</string>
     <string name="charset_file_saved">Кодировка для «%1$s» сохранена. Перечитайте выбранные файлы.</string>
+
+    <string name="template_section_title">Предварительный просмотр имени файла</string>
+    <string name="template_description">Поля: {artist}, {title}, {album}, {album_artist}, {track}, {disc}, {year}, {genre}, {composer}. Необязательная секция: [ ... ]. Расширение .mp3 добавляется автоматически.</string>
+    <string name="template_input_label">Шаблон имени без расширения</string>
+    <string name="template_target_name">Новое имя: %1$s</string>
+    <string name="template_no_metadata">Нет пригодных метаданных для предпросмотра.</string>
+    <string name="template_empty_result">Шаблон не сформировал имя файла.</string>
+    <string name="template_parse_error">Ошибка шаблона: %1$s (позиция %2$d).</string>
+    <string name="template_parse_unclosed_placeholder">Не закрыта фигурная скобка.</string>
+    <string name="template_parse_unexpected_brace">Лишняя закрывающая фигурная скобка.</string>
+    <string name="template_parse_unknown_field">Неизвестное поле: %1$s.</string>
+    <string name="template_parse_invalid_placeholder">Пустое или некорректное поле.</string>
+    <string name="template_parse_invalid_format">Неверный числовой формат.</string>
+    <string name="template_parse_format_field">Форматирование разрешено только для трека и диска.</string>
+    <string name="template_parse_nested_optional">Вложенные необязательные секции не поддерживаются.</string>
+    <string name="template_parse_unexpected_bracket">Лишняя закрывающая квадратная скобка.</string>
+    <string name="template_parse_unclosed_optional">Не закрыта необязательная секция.</string>
+    <string name="template_parse_empty_optional">Необязательная секция должна содержать поле.</string>
+    <string name="template_missing_fields">Не заполнены поля: %1$s.</string>
+    <string name="template_omitted_sections">Пропущено необязательных секций: %1$d.</string>
+    <string name="template_warnings_title">Предупреждения:</string>
+    <string name="template_changes_title">Изменения имени:</string>
+    <string name="template_warning_ambiguous">Поле «%1$s» неоднозначно (кодировка %2$s); значение использовано без преобразования.</string>
+    <string name="template_warning_invalid">Поле «%1$s» не прошло проверку: %2$s.</string>
+    <string name="template_warning_unsupported">Поле «%1$s» не поддерживается: %2$s.</string>
+    <string name="template_warning_number">Числовой формат не применён к полю «%1$s»: %2$s.</string>
+    <string name="template_change_replaced">Символ %1$s заменён на «%2$s».</string>
+    <string name="template_change_normalized">Применена Unicode-нормализация: %1$s.</string>
+    <string name="template_change_trimmed">Удалены завершающие символы «%1$s».</string>
+    <string name="template_change_reserved">К имени «%1$s» добавлен префикс «%2$s».</string>
+    <string name="template_change_truncated">Обрезано кодовых точек: %1$d.</string>
+    <string name="template_failure_empty_input">Пустое исходное имя.</string>
+    <string name="template_failure_empty">После очистки имя пусто.</string>
+    <string name="template_failure_reserved_path">Недопустимый сегмент пути: точка или две точки.</string>
+    <string name="template_failure_replacement">Недопустимая строка замены.</string>
+    <string name="template_failure_prefix">Недопустимый префикс зарезервированного имени.</string>
+    <string name="template_failure_limit">Предел длины должен быть положительным числом.</string>
+    <string name="template_failure_limit_small">Предел длины слишком мал, чтобы сохранить хотя бы одну кодовую точку.</string>
+
 </resources>
