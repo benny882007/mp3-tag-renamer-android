@@ -212,7 +212,7 @@ object Id3RawTagScanner {
                 // ID3v2.4 size includes the complete extended header.
                 if (extendedSize !in 6L..tagEnd - offset) return null
                 val fields = source.read(offset + 4L, (extendedSize - 4L).toInt())
-                if (fields[0].toInt() and 0xff != 1) return null
+                if ((fields[0].toInt() and 0xff) != 1) return null
                 val flags = fields[1].toInt() and 0xff
                 if ((flags and 0x8f) != 0) return null
                 var cursor = 2
