@@ -215,6 +215,25 @@ class MetadataResolverTest {
     }
 
     @Test
+    fun invalidFrameRetainsKnownCharsetInFieldProvenance() {
+        val result = success(
+            majorVersion = 4,
+            frames = listOf(
+                Id3TextFrameOutcome.Invalid(
+                    id = "TIT2",
+                    headerOffset = 10,
+                    reason = "Malformed UTF-8",
+                    charsetName = "UTF-8"
+                )
+            )
+        )
+
+        val invalid = MetadataResolver.resolve(result).title.selected as MetadataFieldState.Invalid
+
+        assertEquals("UTF-8", invalid.source.charsetName)
+    }
+
+    @Test
     fun id3v2CharsetIsRetainedInFieldProvenance() {
         val result = success(
             majorVersion = 4,
