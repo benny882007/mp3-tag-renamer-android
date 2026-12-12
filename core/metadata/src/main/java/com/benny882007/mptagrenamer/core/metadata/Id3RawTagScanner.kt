@@ -57,7 +57,6 @@ object Id3RawTagScanner {
             val features = mutableListOf<String>()
             if ((headerFlags and 0x80) != 0) features += "tag-level unsynchronisation"
             if (major == 2 && (headerFlags and 0x40) != 0) features += "ID3v2.2 compression"
-            if (major >= 3 && (headerFlags and 0x40) != 0) features += "extended header"
             if (major == 4 && (headerFlags and 0x10) != 0) features += "footer"
             if (features.isNotEmpty()) {
                 return Id3ScanResult.Unsupported(
@@ -73,9 +72,16 @@ object Id3RawTagScanner {
             return Id3ScanResult.Rejected("ID3 tag extends beyond input")
         }
 
+        val extendedHeader = if (major >= 3 && (headerFlags and 0x40) != 0) {
+            parseExtendedHeader(source, major, HEADER_SIZE.toLong(), tagEnd)
+                ?: return Id3ScanResult.Rejected("Invalid ID3v2.$major extended header")
+        } else {
+            ExtendedHeaderInfo(HEADER_SIZE.toLong(), null)
+        }
+
         val frameHeaderSize = if (major == 2) V22_FRAME_HEADER_SIZE else V23_FRAME_HEADER_SIZE
         val frames = mutableListOf<Id3RawFrame>()
-        var offset = HEADER_SIZE.toLong()
+        var offset = extendedHeader.framesStartOffset
         var paddingStart: Long? = null
 
         while (offset < tagEnd) {
@@ -143,6 +149,12 @@ object Id3RawTagScanner {
         }
 
         if (offset != tagEnd) return Id3ScanResult.Rejected("ID3 frame region was not fully consumed")
+        if (extendedHeader.declaredPaddingSize != null) {
+            val actualPadding = paddingStart?.let { tagEnd - it } ?: 0L
+            if (actualPadding != extendedHeader.declaredPaddingSize) {
+                return Id3ScanResult.Rejected("Extended header padding size does not match tag padding")
+            }
+        }
         return Id3ScanResult.Valid(
             Id3RawTagLayout(
                 majorVersion = major,
@@ -154,6 +166,78 @@ object Id3RawTagScanner {
                 paddingStartOffset = paddingStart
             )
         )
+    }
+
+    private data class ExtendedHeaderInfo(
+        val framesStartOffset: Long,
+        val declaredPaddingSize: Long?
+    )
+
+    /**
+     * Validates and skips the version-specific extended header. The returned offset
+     * remains an absolute source offset; no frame payload is copied or normalized.
+     */
+    private fun parseExtendedHeader(
+        source: RandomAccessByteSource,
+        majorVersion: Int,
+        offset: Long,
+        tagEnd: Long
+    ): ExtendedHeaderInfo? {
+        if (tagEnd - offset < 4L) return null
+        val sizeBytes = source.read(offset, 4)
+        val extendedSize = when (majorVersion) {
+            3 -> readUnsigned32(sizeBytes, 0)
+            4 -> readSynchsafe(sizeBytes, 0) ?: return null
+            else -> return null
+        }
+
+        return when (majorVersion) {
+            3 -> {
+                // ID3v2.3 size excludes the four-byte size field.
+                if (extendedSize !in 6L..10L) return null
+                val totalSize = 4L + extendedSize
+                if (totalSize > tagEnd - offset) return null
+                val fields = source.read(offset + 4L, extendedSize.toInt())
+                val flags = ((fields[0].toInt() and 0xff) shl 8) or
+                    (fields[1].toInt() and 0xff)
+                if ((flags and 0x7fff) != 0) return null
+                val hasCrc = (flags and 0x8000) != 0
+                if (extendedSize != if (hasCrc) 10L else 6L) return null
+                val paddingSize = readUnsigned32(fields, 2)
+                if (paddingSize > tagEnd - (offset + totalSize)) return null
+                if (hasCrc && fields.size != 10) return null
+                ExtendedHeaderInfo(offset + totalSize, paddingSize)
+            }
+            4 -> {
+                // ID3v2.4 size includes the complete extended header.
+                if (extendedSize !in 6L..tagEnd - offset) return null
+                val fields = source.read(offset + 4L, (extendedSize - 4L).toInt())
+                if (fields[0].toInt() and 0xff != 1) return null
+                val flags = fields[1].toInt() and 0xff
+                if ((flags and 0x8f) != 0) return null
+                var cursor = 2
+                val definitions = listOf(
+                    0x40 to 0, // tag is an update
+                    0x20 to 5, // CRC-32, synchsafe
+                    0x10 to 1  // tag restrictions
+                )
+                for ((mask, expectedLength) in definitions) {
+                    if ((flags and mask) == 0) continue
+                    if (cursor >= fields.size) return null
+                    val dataLength = fields[cursor++].toInt() and 0xff
+                    if (dataLength != expectedLength || cursor + dataLength > fields.size) return null
+                    if (mask == 0x20) {
+                        for (index in cursor until cursor + dataLength) {
+                            if ((fields[index].toInt() and 0x80) != 0) return null
+                        }
+                    }
+                    cursor += dataLength
+                }
+                if (cursor != fields.size) return null
+                ExtendedHeaderInfo(offset + extendedSize, null)
+            }
+            else -> null
+        }
     }
 
     private fun hasId3Signature(bytes: ByteArray): Boolean =
