@@ -256,6 +256,32 @@ class MetadataResolverTest {
         assertEquals(MetadataFieldState.Absent, metadata.composer.selected)
     }
 
+    @Test
+    fun id3v23GenreReferencesAreNormalizedByResolver() {
+        val result = success(
+            majorVersion = 3,
+            frames = listOf(decoded("TCON", 10, "(17)(8)"))
+        )
+
+        val genre = MetadataResolver.resolve(result).genre.selected as MetadataFieldState.Decoded
+
+        assertEquals(listOf("Rock", "Jazz"), genre.values)
+        assertEquals("TCON", genre.source.frameId)
+        assertEquals(10L, genre.source.byteOffset)
+    }
+
+    @Test
+    fun id3v24GenreNumericStringsAndKeywordsAreNormalizedByResolver() {
+        val result = success(
+            majorVersion = 4,
+            frames = listOf(decoded("TCON", 10, "17", "RX", "CR", "Independent"))
+        )
+
+        val genre = MetadataResolver.resolve(result).genre.selected as MetadataFieldState.Decoded
+
+        assertEquals(listOf("Rock", "Remix", "Cover", "Independent"), genre.values)
+    }
+
     private fun success(
         id3v1: Id3v1TagReadResult = Id3v1TagReadResult.NotPresent,
         majorVersion: Int? = null,

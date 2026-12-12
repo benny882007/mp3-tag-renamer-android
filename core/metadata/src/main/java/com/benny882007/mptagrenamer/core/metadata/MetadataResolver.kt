@@ -76,10 +76,15 @@ object MetadataResolver {
                         frameIndex = frameIndex,
                         charsetName = frame.frame.charsetName
                     )
-                    state = if (frame.frame.values.isEmpty() || frame.frame.values.all(String::isEmpty)) {
+                    val values = if (frameId == "TCO" || frameId == "TCON") {
+                        Id3GenreTextNormalizer.normalize(frame.frame.values, outcome.layout.majorVersion)
+                    } else {
+                        frame.frame.values
+                    }
+                    state = if (values.isEmpty() || values.all(String::isEmpty)) {
                         MetadataFieldState.Empty(source)
                     } else {
-                        MetadataFieldState.Decoded(frame.frame.values, source)
+                        MetadataFieldState.Decoded(values, source)
                     }
                 }
                 is Id3TextFrameOutcome.DecodedUserText -> return@mapNotNull null
