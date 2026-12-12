@@ -44,7 +44,7 @@
 | Kotlin Gradle Plugin / Compose Compiler plugin | 2.4.10 | Текущая конфигурация повторно прошла CI #141 |
 | JDK | 17 | Требование Android Gradle Plugin 9.x |
 | Android SDK | compileSdk 37, minor 1; Build Tools 37.0.0 | AGP 9.5 поддерживает API 37 |
-| App API | minSdk 24, targetSdk 36 | Текущие значения app module |
+| App API | minSdk 35 (Android 15+), targetSdk 36 | Целевой минимум приложения; compileSdk 37 используется для сборки и проверки Android 17 API |
 | Compose BOM | 2026.12.00 | Текущий stable BOM по документации Compose |
 | Activity Compose | 1.13.0 | Зафиксировано в version catalog |
 | JUnit | 4.13.2 | Текущий unit-test runner |
@@ -150,8 +150,8 @@
 - [x] Renderer использует выбранный MetadataFieldState: multi-values сохраняет порядок; AmbiguousLegacy выводит verbatim с warning; Absent/Empty/Invalid/Unsupported считаются отсутствующими; sanitization/transliteration не выполняются внутри renderer.
 - [ ] Режим «как есть» и отдельный режим transliteration; исходные ID3 значения остаются неизменными.
 - [x] Проверить ограничения ICU на Android и упаковку ICU4J 79.1: platform `android.icu.text.Transliterator` доступен только с API 29; Android ICU version и IDs зависят от версии ОС; полный `icu4j:79.1` JAR — 14.6 MB. См. ADR-0006.
-- [ ] Измерить минимальную связку ICU4J `core` + `translit` на minSdk 24, проверить Java 11 bytecode/desugaring и APK/AAB size после R8; до этого runtime dependency не добавлять.
-- [ ] Зафиксировать набор поддерживаемых transliterator IDs и тестовую матрицу письменностей; неизвестные фрагменты не удалять.
+- [ ] Проверить системный `android.icu.text.Transliterator` на API 35 и API 37: доступные IDs, фактические результаты для русского/немецкого/японского/английского, холодную инициализацию, warm throughput и память. Android 17 — основная среда измерений.
+- [ ] Зафиксировать проверенные IDs отдельно для API 35 и API 37; не считать `Any-Latin` корректной японской романизацией без тестов кандзи. Неизвестные/непрочитанные фрагменты не удалять.
 - [ ] Пользовательские исключения/ручная корректировка результата; явно различать транслитерацию и перевод.
 - [x] Unicode-safe sanitization, явная NFC/NFD policy (по умолчанию сохранять исходную последовательность), provider-supplied UTF-8 byte limit и code-point-safe truncation.
 - [x] Реализовать отдельный filename sanitizer: path separators/NUL/control characters заменяются с diagnostics; Unicode normalization выбирается явно и по умолчанию сохраняется; UTF-8 byte limit задаётся вызывающей стороной и не разрезает code point.
@@ -336,4 +336,4 @@ MusicBrainz, Cover Art Archive и AcoustID остаются необязател
 
 | 2026-12-12 | CI #260 (run `48964713056`, commit `02a2c3d`) успешно завершился: APK assembly, app/domain/metadata/storage/templates unit tests, dependency reports и CycloneDX SBOM прошли. Compose template editor/preview скомпилирован; физическое устройство и SAF provider integration не проверялись. |
 
-| 2026-12-12 | Исследованы варианты офлайн-транслитерации для minSdk 24. Platform `android.icu.text.Transliterator` недоступен на API 24–28 и использует версию ICU устройства; полный ICU4J 79.1 добавляет 14.6 MB JAR. Production dependency отложена до выбора языкового охвата и size spike; см. ADR-0006. |
+| 2026-12-12 | Исследование обновлено под Android 15+: `minSdk` приложения повышен с 24 до 35. Системный `android.icu.text.Transliterator` доступен с API 29, но набор IDs зависит от ОС/устройства. API 35 использует ICU 75.1; точную версию на API 37 нужно измерить на целевом устройстве. Японские кандзи требуют отдельной проверки чтения и не считаются покрытыми одной лишь kana→Latin транслитерацией. ICU4J не добавляется до доказательства необходимости; см. ADR-0006. |

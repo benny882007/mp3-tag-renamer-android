@@ -10,7 +10,7 @@ android {
 
     defaultConfig {
         applicationId = "com.benny882007.mptagrenamer"
-        minSdk = 24
+        minSdk = 35
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"

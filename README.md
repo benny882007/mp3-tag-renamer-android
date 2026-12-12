@@ -34,7 +34,7 @@ ID3v2 декодируется по маркеру кодировки каждо
 
 ## Сборка
 
-Последняя проверенная CI конфигурация (CI #179): AGP 9.5.0, Kotlin/Compose Compiler plugin 2.4.10, Gradle 9.6.0, JDK 17, Compose BOM 2026.12.00, compileSdk 37 (minor 1), targetSdk 36, minSdk приложения 24. CI использует Gradle Wrapper 9.6.0 (distribution checksum и JAR SHA-256 проверяются до запуска сборки) и Android SDK Platform 37.1 / Build Tools 37.0.0. Gradle Wrapper 9.6.0 и проверка SHA-256 wrapper JAR до первого запуска подтверждены CI #148 (run `47977850270`); дистрибутив также закреплён по SHA-256. Для локальной сборки нужны JDK 17 и Android SDK; Gradle загружается Wrapper-ом.
+Последняя проверенная CI конфигурация (CI #179): AGP 9.5.0, Kotlin/Compose Compiler plugin 2.4.10, Gradle 9.6.0, JDK 17, Compose BOM 2026.12.00, compileSdk 37 (minor 1), targetSdk 36, minSdk приложения 35 (Android 15+). CI использует Gradle Wrapper 9.6.0 (distribution checksum и JAR SHA-256 проверяются до запуска сборки) и Android SDK Platform 37.1 / Build Tools 37.0.0. Gradle Wrapper 9.6.0 и проверка SHA-256 wrapper JAR до первого запуска подтверждены CI #148 (run `47977850270`); дистрибутив также закреплён по SHA-256. Для локальной сборки нужны JDK 17 и Android SDK; Gradle загружается Wrapper-ом.
 
 ## Текущий статус
 
@@ -62,7 +62,7 @@ ID3v2 декодируется по маркеру кодировки каждо
 | Kotlin / Compose Compiler plugin | 2.4.10 (CI #179 success) |
 | JDK | 17 |
 | Android SDK | compileSdk 37.1; Build Tools 37.0.0 |
-| Android API | minSdk 24, targetSdk 36 |
+| Android API | minSdk 35 (Android 15+), targetSdk 36 |
 | Compose BOM | 2026.12.00 |
 | Activity Compose | 1.13.0 |
 | JUnit | 4.13.2 |
