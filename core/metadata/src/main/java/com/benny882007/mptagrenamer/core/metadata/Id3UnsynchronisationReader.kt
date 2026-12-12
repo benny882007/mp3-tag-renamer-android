@@ -4,9 +4,9 @@ package com.benny882007.mptagrenamer.core.metadata
  * Streaming ID3v2.3 unsynchronisation view over a bounded physical source range.
  *
  * The reader removes only inserted 0x00 bytes following 0xff when the following
- * physical byte is 0x00 or has its three most significant bits set. It never
- * buffers more than the small look-ahead needed to decide whether a zero is
- * inserted. The source remains owned by the caller.
+ * physical byte is 0x00 or has its three most significant bits set. Physical
+ * reads are cached in bounded 4 KiB blocks; the complete tag or frame payload is
+ * never buffered by this reader. The source remains owned by the caller.
  */
 internal class Id3UnsynchronisationReader(
     private val source: RandomAccessByteSource,
@@ -18,6 +18,10 @@ internal class Id3UnsynchronisationReader(
 
     /** Physical source offset of the most recently returned logical byte. */
     var lastLogicalByteStartOffset: Long? = null
+        private set
+
+    /** Value of the most recently returned logical byte. */
+    var lastLogicalByteValue: Int? = null
         private set
 
     private var previousLogicalByte: Int? = null
@@ -42,6 +46,7 @@ internal class Id3UnsynchronisationReader(
             if (following == 0x00 || following >= 0xe0) {
                 // Consume the inserted zero and the following original byte together.
                 lastLogicalByteStartOffset = physicalOffset + 1L
+                lastLogicalByteValue = following
                 physicalOffset += 2L
                 previousLogicalByte = following
                 return following
@@ -49,6 +54,7 @@ internal class Id3UnsynchronisationReader(
         }
 
         lastLogicalByteStartOffset = physicalOffset
+        lastLogicalByteValue = current
         physicalOffset += 1L
         previousLogicalByte = current
         return current
