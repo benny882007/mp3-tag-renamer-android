@@ -195,7 +195,7 @@
 - [ ] Основной экран: источники, список файлов, поиск/сортировка/фильтры и прогресс.
 - [ ] Экран сведений и диагностики тегов; редактор одиночного файла.
 - [ ] Batch editor с явным режимом «заменить / оставить / очистить» для каждого поля.
-- [ ] Template editor с предпросмотром и предупреждениями.
+- [x] Template editor с предпросмотром и предупреждениями: редактор шаблона, preview первых 50 файлов, missing-field/decoder/sanitization diagnostics. CI #260 подтвердил сборку; ручная проверка на устройстве ещё не выполнена.
 - [ ] Профили charset, шаблонов, transliteration и write policy.
 - [ ] Русская локализация интерфейса; данные любых языков отображаются без перевода.
 - [ ] RTL, длинные Unicode strings, font fallback, тёмная тема, accessibility semantics и масштабирование шрифта.
@@ -331,3 +331,5 @@ MusicBrainz, Cover Art Archive и AcoustID остаются необязател
 
 | 2026-12-12 | CI #258 (run `48963730331`, commit `7603e11`) завершился failure только из-за неверного ожидаемого количества замен в тесте sanitizer (ожидалось 4 вместо 3). Реализация не менялась; исправлен тест и его название. |
 | 2026-12-12 | CI #259 (run `48964135450`, commit `e374677`) успешно завершился: APK assembly, все пять модульных unit-test tasks, dependency reports и CycloneDX SBOM прошли. |
+
+| 2026-12-12 | CI #260 (run `48964713056`, commit `02a2c3d`) успешно завершился: APK assembly, app/domain/metadata/storage/templates unit tests, dependency reports и CycloneDX SBOM прошли. Compose template editor/preview скомпилирован; физическое устройство и SAF provider integration не проверялись. |

@@ -27,4 +27,4 @@ A rendered template is not yet a safe filename. Path separators, NUL and control
 
 - `FilenameSanitizer` is implemented in `core:templates` with change diagnostics and policy-controlled Unicode normalization, UTF-8 byte limit, trailing-character trim, and reserved-name handling.
 - CI #259 passed on commit `e374677` (run `48964135450`), including all five module unit-test tasks, APK assembly, dependency reports, and CycloneDX SBOM.
-- UI preview and provider-specific limit selection remain unimplemented; no file operations are performed.
+- Compose UI preview now displays sanitizer changes for the first 50 results (CI #260 passed). Provider-specific limit selection, collision checks, and file operations remain unimplemented.
