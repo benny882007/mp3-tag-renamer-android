@@ -88,7 +88,13 @@ object MetadataResolver {
                     offset = frame.headerOffset
                     state = MetadataFieldState.Invalid(
                         reason = frame.reason,
-                        source = MetadataSource(version, offset, frameId, frameIndex)
+                        source = MetadataSource(
+                            version = version,
+                            byteOffset = offset,
+                            frameId = frameId,
+                            frameIndex = frameIndex,
+                            charsetName = frame.charsetName
+                        )
                     )
                 }
                 is Id3TextFrameOutcome.Unsupported -> {
