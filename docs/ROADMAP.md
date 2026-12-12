@@ -119,7 +119,7 @@
 - [x] Перевести folder scan на `forEachMp3`: считать документы потоково и удерживать только preview до 50 элементов, не создавать полный список в памяти. CI #208.
 - [x] Добавить `LegacyCharsetSettingsStore`: profile default и per-file override хранятся отдельно, per-file override имеет приоритет; null наследует профиль, null профиль оставляет ISO-8859-1 default. Тесты проверяют persistence, precedence, clearing и отказ неизвестной charset; CI #202.
 - [x] Подключить UI selectors для profile default и per-file override. Выбранные настройки применяются при следующем запуске чтения; после изменения экран явно просит перечитать файлы. CI #203.
-- [ ] Для ID3v2 сохранить совместимость стандартных encoding bytes и diagnostics; legacy reinterpretation byte 0 — только отдельный opt-in режим.
+- [x] Для ID3v2 сохранить совместимость стандартных encoding bytes и diagnostics; legacy charset selection остаётся изолированным от ID3v2 и применяется только к ID3v1. Reader-level tests проверяют unsupported encoding bytes 2/3/4 с точной диагностикой для ID3v2.2/2.3/2.4; CI #224.
 - [ ] Добавить paging/batched state для больших коллекций, отмену и progress; UI не блокировать.
 - [ ] Проверить mixed encoding в одном файле, Unicode (Cyrillic, Latin, CJK, RTL, combining marks, emoji) и malformed sequences.
 
@@ -299,3 +299,5 @@ MusicBrainz, Cover Art Archive и AcoustID остаются необязател
 | 2026-12-12 | CI #222 (run `48921245802`, commit `7424f3a`) успешно завершился. `Id3TextFrameOutcome.Invalid` сохраняет известный charset для некорректной последовательности в стандартном text frame и TXXX; `MetadataResolver` переносит charset в `MetadataSource`. Добавлены reader и resolver regression tests: UTF-8 с malformed byte sequence `C3 28` сохраняет `UTF-8`, не пытаясь исправить или переинтерпретировать текст. Build/tests, resolved dependency reports, CycloneDX SBOM и upload dependency audit reports завершились успешно. `main` не изменялась. |
 
 | 2026-12-12 | CI #223 (run `48924525870`, commit `7069752`) успешно завершился. Для TXXX без разделителя description/value reader теперь сохраняет charset, если его можно достоверно определить по encoding byte/BOM; тест `rejectsUserDefinedTextFrameWithoutDescriptionValueSeparator` проверяет `UTF-8`. Build/tests, resolved dependency reports, CycloneDX SBOM и upload dependency audit reports завершились успешно. `main` не изменялась. |
+
+| 2026-12-12 | CI #224 (run `48925913662`, commit `2a3877f`) успешно завершился. Reader-level regression test проверяет unsupported encoding bytes 2/3/4 и точные version-specific diagnostics для ID3v2.2/2.3/2.4, включая frame ID и source offset. Подтверждена изоляция legacy charset: `DefaultMp3MetadataReader` передаёт её только в `Id3v1TagReader`; `Id3v2` декодируется по стандартному encoding byte и не переинтерпретируется настройкой ID3v1. Build/tests, resolved dependency reports, CycloneDX SBOM и upload dependency audit reports завершились успешно. `main` не изменялась.
