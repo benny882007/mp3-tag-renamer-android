@@ -17,6 +17,8 @@ internal class Id3UnsynchronisationReader(
         private set
 
     private var previousLogicalByte: Int? = null
+    private var bufferStart = -1L
+    private var buffer = ByteArray(0)
 
     init {
         require(startOffset >= 0L)
@@ -70,6 +72,16 @@ internal class Id3UnsynchronisationReader(
         }
     }
 
-    private fun readPhysicalByte(offset: Long): Int =
-        source.read(offset, 1)[0].toInt() and 0xff
+    private fun readPhysicalByte(offset: Long): Int {
+        if (offset < bufferStart || offset >= bufferStart + buffer.size) {
+            bufferStart = offset
+            val length = minOf(READ_BUFFER_SIZE.toLong(), endOffset - offset).toInt()
+            buffer = source.read(offset, length)
+        }
+        return buffer[(offset - bufferStart).toInt()].toInt() and 0xff
+    }
+
+    private companion object {
+        const val READ_BUFFER_SIZE = 4096
+    }
 }
