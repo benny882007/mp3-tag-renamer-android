@@ -96,6 +96,10 @@ class FilenameTemplateParserTest {
         )
         assertEquals(
             FilenameTemplateParseErrorCode.InvalidFormat,
+            failure("{track:01}").error.code
+        )
+        assertEquals(
+            FilenameTemplateParseErrorCode.InvalidFormat,
             failure("{disc:05}").error.code
         )
     }

@@ -124,7 +124,7 @@ object FilenameTemplateParser {
                     token
                 )
             }
-            if (format.length != 2 || format[0] != '0' || format[1] !in '1'..'4') {
+            if (format.length != 2 || format[0] != '0' || format[1] !in '2'..'4') {
                 return null to FilenameTemplateParseError(
                     FilenameTemplateParseErrorCode.InvalidFormat,
                     offset,

@@ -30,16 +30,18 @@ class FilenameTemplateRendererTest {
         val metadata = AudioMetadata(
             artist = decoded("Artist"),
             title = decoded("Song"),
-            album = decoded("Album")
+            album = decoded("Album"),
+            year = decoded("2024")
         )
 
-        val included = render("{artist} - {title}[ ({album})]", metadata)
-        val omitted = render("{artist} - {title}[ ({album})]", metadata.copy(album = absent()))
+        val template = "{artist} - {title}[ ({album}, {year})]"
+        val included = render(template, metadata)
+        val omitted = render(template, metadata.copy(year = absent()))
 
-        assertEquals("Artist - Song (Album)", included.value)
+        assertEquals("Artist - Song (Album, 2024)", included.value)
         assertEquals("Artist - Song", omitted.value)
         assertEquals(1, omitted.omittedOptionalSections)
-        assertEquals(listOf(FilenameTemplateField.Album), omitted.missingFields)
+        assertEquals(listOf(FilenameTemplateField.Year), omitted.missingFields)
     }
 
     @Test
