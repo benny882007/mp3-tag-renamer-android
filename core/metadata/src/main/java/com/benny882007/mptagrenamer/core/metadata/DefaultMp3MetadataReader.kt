@@ -23,15 +23,20 @@ class DefaultMp3MetadataReader : Mp3MetadataReader {
     ): MetadataReadResult {
         return try {
             val id3v1 = Id3v1TagReader.read(source, id3v1LegacyCharset)
-            val apeV2 = ApeV2TagScanner.scan(source)
-            val id3v2 = when (val scan = Id3RawTagScanner.scan(source)) {
+            val id3v2Scan = Id3RawTagScanner.scan(source)
+            val apeV2MinimumOffset = (id3v2Scan as? Id3ScanResult.Valid)
+                ?.layout
+                ?.tagEndOffset
+                ?: 0L
+            val apeV2 = ApeV2TagScanner.scan(source, minimumOffset = apeV2MinimumOffset)
+            val id3v2 = when (id3v2Scan) {
                 is Id3ScanResult.Valid -> Id3v2ScanOutcome.Found(
-                    layout = scan.layout,
-                    textFrames = Id3TextFrameReader.read(source, scan.layout)
+                    layout = id3v2Scan.layout,
+                    textFrames = Id3TextFrameReader.read(source, id3v2Scan.layout)
                 )
                 is Id3ScanResult.NotPresent -> Id3v2ScanOutcome.NotPresent
-                is Id3ScanResult.Unsupported -> Id3v2ScanOutcome.Unsupported(scan.reason)
-                is Id3ScanResult.Rejected -> Id3v2ScanOutcome.Rejected(scan.reason)
+                is Id3ScanResult.Unsupported -> Id3v2ScanOutcome.Unsupported(id3v2Scan.reason)
+                is Id3ScanResult.Rejected -> Id3v2ScanOutcome.Rejected(id3v2Scan.reason)
             }
             MetadataReadResult.Success(
                 id3v1 = id3v1,
