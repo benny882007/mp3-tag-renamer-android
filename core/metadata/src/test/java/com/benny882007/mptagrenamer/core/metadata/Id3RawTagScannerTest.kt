@@ -297,7 +297,7 @@ class Id3RawTagScannerTest {
 
         val result = Id3RawTagScanner.scan(bytes) as Id3ScanResult.Valid
 
-        assertEquals(24L, result.layout.frames.single().headerOffset)
+        assertEquals(25L, result.layout.frames.single().headerOffset)
         assertEquals(bytes.size.toLong(), result.layout.tagEndOffset)
     }
 
@@ -318,6 +318,20 @@ class Id3RawTagScannerTest {
         assertEquals(2, result.layout.frames.single().physicalPayloadSize)
         assertEquals(32L, result.layout.paddingStartOffset)
         assertEquals(bytes.size.toLong(), result.layout.tagEndOffset)
+    }
+
+    @Test
+    fun rejectsV23UnsynchronisedTagEndingWithFfWithoutPadding() {
+        val bytes = tagLevelUnsynchronisedV23(
+            frame34("TIT2", byteArrayOf(0xff.toByte()))
+        )
+
+        val result = Id3RawTagScanner.scan(bytes)
+
+        assertTrue(result is Id3ScanResult.Rejected)
+        assertTrue(
+            (result as Id3ScanResult.Rejected).reason.contains("requires padding")
+        )
     }
 
     @Test
