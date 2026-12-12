@@ -34,7 +34,7 @@ ID3v2 декодируется по маркеру кодировки каждо
 
 ## Сборка
 
-Последняя проверенная CI конфигурация (CI #179): AGP 9.5.0, Kotlin/Compose Compiler plugin 2.4.10, Gradle 9.6.0, JDK 17, Compose BOM 2026.12.00, compileSdk 37 (minor 1), targetSdk 36, minSdk приложения 35 (Android 15+). CI использует Gradle Wrapper 9.6.0 (distribution checksum и JAR SHA-256 проверяются до запуска сборки) и Android SDK Platform 37.1 / Build Tools 37.0.0. Gradle Wrapper 9.6.0 и проверка SHA-256 wrapper JAR до первого запуска подтверждены CI #148 (run `47977850270`); дистрибутив также закреплён по SHA-256. Для локальной сборки нужны JDK 17 и Android SDK; Gradle загружается Wrapper-ом.
+Последняя проверенная CI конфигурация (CI #261): AGP 9.5.0, Kotlin/Compose Compiler plugin 2.4.10, Gradle 9.6.0, JDK 17, Compose BOM 2026.12.00, compileSdk 37 (minor 1), targetSdk 36, minSdk приложения 35 (Android 15+). CI использует Gradle Wrapper 9.6.0 (distribution checksum и JAR SHA-256 проверяются до запуска сборки) и Android SDK Platform 37.1 / Build Tools 37.0.0. Gradle Wrapper 9.6.0 и проверка SHA-256 wrapper JAR до первого запуска подтверждены CI #148 (run `47977850270`); дистрибутив также закреплён по SHA-256. Для локальной сборки нужны JDK 17 и Android SDK; Gradle загружается Wrapper-ом.
 
 ## Текущий статус
 
@@ -44,7 +44,7 @@ ID3v2 декодируется по маркеру кодировки каждо
 - Реализованы независимое чтение ID3v1, структурный scanner ID3v2.2/2.3/2.4, поддерживаемые extended headers, tag-level unsynchronisation ID3v2.3/2.4 и frame-level unsynchronisation ID3v2.4; текстовые кадры декодируются после обратного преобразования.
 - Реализованы структурное обнаружение APEv2, per-frame diagnostics, bounded reads, metadata resolver и нормализация стандартных жанровых ссылок TCON.
 - Реализованы SAF-backed random-access source, базовый UI выбора отдельных MP3/папки и пакетное чтение с отдельным результатом на файл. Проверка на реальных устройствах и разных SAF providers ещё не выполнена.
-- Parser/renderer шаблонов и policy-driven Unicode-safe filename sanitizer реализованы в `core:templates`; Compose UI предоставляет редактор и preview первых 50 файлов. Transliteration отложена до выбора языкового охвата и проверки размера ICU4J; см. ADR-0006.
+- Parser/renderer шаблонов и policy-driven Unicode-safe filename sanitizer реализованы в `core:templates`; Compose UI предоставляет редактор и preview первых 50 файлов. Для системного ICU добавлен device-side diagnostic/benchmark test (API 35+); результаты ещё не получены на физическом API 35/37 устройстве. ICU4J не включён; см. ADR-0006.
 - Writer и batch rename пока не реализованы.
 - CI #260 ([run 48964713056](https://github.com/benny882007/mp3-tag-renamer-android/actions/runs/48964713056), commit `02a2c3d`) успешно подтвердил APK assembly, dependency reports, CycloneDX SBOM и unit tests всех пяти модулей; Compose preview интеграция скомпилирована.
 - CI #259 ([run 48964135450](https://github.com/benny882007/mp3-tag-renamer-android/actions/runs/48964135450), commit `e374677`) успешно подтвердил APK assembly, dependency reports, CycloneDX SBOM и unit tests всех пяти модулей, включая template parser/renderer и filename sanitizer.
