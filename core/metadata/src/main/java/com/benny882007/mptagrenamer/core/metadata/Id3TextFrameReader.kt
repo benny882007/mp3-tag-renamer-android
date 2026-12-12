@@ -91,7 +91,8 @@ object Id3TextFrameReader {
                 is Id3TextDecodeResult.InvalidSequence -> Id3TextFrameOutcome.Invalid(
                     frame.id,
                     frame.headerOffset,
-                    decoded.reason
+                    decoded.reason,
+                    decodedCharsetName(payload, layout.majorVersion)
                 )
             }
         }
@@ -155,7 +156,8 @@ object Id3TextFrameReader {
             is Id3TextDecodeResult.InvalidSequence -> Id3TextFrameOutcome.Invalid(
                 id,
                 headerOffset,
-                decoded.reason
+                decoded.reason,
+                decodedCharsetName(payload, majorVersion)
             )
         }
     }
@@ -206,6 +208,10 @@ sealed interface Id3TextFrameOutcome {
     data class DecodedUserText(val frame: Id3DecodedUserTextFrame) : Id3TextFrameOutcome
     data class Unsupported(val id: String, val headerOffset: Long, val reason: String) :
         Id3TextFrameOutcome
-    data class Invalid(val id: String, val headerOffset: Long, val reason: String) :
-        Id3TextFrameOutcome
+    data class Invalid(
+        val id: String,
+        val headerOffset: Long,
+        val reason: String,
+        val charsetName: String? = null
+    ) : Id3TextFrameOutcome
 }
