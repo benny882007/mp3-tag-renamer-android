@@ -203,12 +203,64 @@ class Id3RawTagScannerTest {
     }
 
     @Test
-    fun reportsExtendedHeaderAsUnsupportedRatherThanNormalizingIt() {
-        val bytes = tag(4, byteArrayOf()).also { it[5] = 0x40 }
-        val result = Id3RawTagScanner.scan(bytes)
+    fun skipsValidV23ExtendedHeaderAndPreservesAbsoluteFrameOffsets() {
+        val extended = byteArrayOf(
+            0, 0, 0, 6, // size excludes this four-byte field
+            0, 0,       // flags
+            0, 0, 0, 0  // declared padding
+        )
+        val frame = frame34("TIT2", byteArrayOf(0, 65))
+        val bytes = tag(3, extended + frame).also { it[5] = 0x40 }
 
-        assertTrue(result is Id3ScanResult.Unsupported)
-        assertTrue((result as Id3ScanResult.Unsupported).reason.contains("extended header"))
+        val result = Id3RawTagScanner.scan(bytes) as Id3ScanResult.Valid
+
+        assertEquals(20L, result.layout.frames.single().headerOffset)
+        assertEquals(bytes.size.toLong(), result.layout.tagEndOffset)
+    }
+
+    @Test
+    fun skipsValidV23ExtendedHeaderWithCrc() {
+        val extended = byteArrayOf(
+            0, 0, 0, 10,
+            0x80.toByte(), 0,
+            0, 0, 0, 0,
+            0, 0, 0, 0
+        )
+        val bytes = tag(3, extended + frame34("TIT2", byteArrayOf(0, 65)))
+            .also { it[5] = 0x40 }
+
+        assertTrue(Id3RawTagScanner.scan(bytes) is Id3ScanResult.Valid)
+    }
+
+    @Test
+    fun skipsValidV24ExtendedHeaderWithUpdateCrcAndRestrictionsFlags() {
+        val extended = byteArrayOf(
+            0, 0, 0, 15, // complete size
+            1, 0x70,     // one flag byte, update + CRC + restrictions
+            0,           // update: no data
+            5, 0, 0, 0, 0, 0, // CRC: five synchsafe bytes
+            1, 0          // restrictions: one byte
+        )
+        val bytes = tag(4, extended + frame34("TIT2", byteArrayOf(0, 65)))
+            .also { it[5] = 0x40 }
+
+        val result = Id3RawTagScanner.scan(bytes) as Id3ScanResult.Valid
+        assertEquals(25L, result.layout.frames.single().headerOffset)
+    }
+
+    @Test
+    fun rejectsMalformedExtendedHeaderLengthsAndPaddingDeclarations() {
+        val badV23Size = tag(3, byteArrayOf(0, 0, 0, 5, 0, 0))
+            .also { it[5] = 0x40 }
+        val badV24Flags = tag(4, byteArrayOf(0, 0, 0, 6, 1, 0x08))
+            .also { it[5] = 0x40 }
+        val badPadding = tag(3, byteArrayOf(
+            0, 0, 0, 6, 0, 0, 0, 0, 0, 1
+        ) + byteArrayOf(0, 0)).also { it[5] = 0x40 }
+
+        assertTrue(Id3RawTagScanner.scan(badV23Size) is Id3ScanResult.Rejected)
+        assertTrue(Id3RawTagScanner.scan(badV24Flags) is Id3ScanResult.Rejected)
+        assertTrue(Id3RawTagScanner.scan(badPadding) is Id3ScanResult.Rejected)
     }
 
     @Test
@@ -227,7 +279,6 @@ class Id3RawTagScannerTest {
     fun reportsVersionSpecificDefinedHeaderFeaturesAsUnsupported() {
         val cases = listOf(
             2 to 0x40, // ID3v2.2 compression
-            3 to 0x40, // extended header
             4 to 0x10  // footer
         )
 
