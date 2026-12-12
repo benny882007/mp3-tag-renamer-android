@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.benny882007.mptagrenamer.core.domain.MetadataField
 import com.benny882007.mptagrenamer.core.domain.MetadataFieldState
 import com.benny882007.mptagrenamer.core.metadata.LegacyCharsetCatalog
+import com.benny882007.mptagrenamer.core.metadata.Id3v2ScanOutcome
 import com.benny882007.mptagrenamer.core.metadata.MetadataReadResult
 import com.benny882007.mptagrenamer.core.storage.Mp3Document
 import com.benny882007.mptagrenamer.core.storage.Mp3DocumentFilter
