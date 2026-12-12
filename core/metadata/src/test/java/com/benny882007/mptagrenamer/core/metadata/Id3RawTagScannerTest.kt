@@ -283,6 +283,33 @@ class Id3RawTagScannerTest {
     }
 
     @Test
+    fun scansV24TagLevelUnsynchronisationWithPhysicalFrameRanges() {
+        val encodedPayload = byteArrayOf(0, 65, 0xff.toByte(), 0, 0xe1.toByte(), 66)
+        val bytes = tag(4, frame34("TIT2", encodedPayload)).also { it[5] = 0x80.toByte() }
+
+        val result = Id3RawTagScanner.scan(bytes) as Id3ScanResult.Valid
+        val frame = result.layout.frames.single()
+
+        assertTrue(result.layout.tagUnsynchronised)
+        assertEquals(10L, frame.headerOffset)
+        assertEquals(encodedPayload.size, frame.payloadSize)
+        assertEquals(encodedPayload.size, frame.physicalPayloadSize)
+        assertEquals(bytes.size.toLong(), result.layout.tagEndOffset)
+    }
+
+    @Test
+    fun scansV24FrameLevelUnsynchronisationWithoutTagFlag() {
+        val encodedPayload = byteArrayOf(0, 65, 0xff.toByte(), 0, 0xe1.toByte(), 66)
+        val bytes = tag(4, frame34("TIT2", encodedPayload, formatFlags = 0x02))
+
+        val result = Id3RawTagScanner.scan(bytes) as Id3ScanResult.Valid
+
+        assertTrue(!result.layout.tagUnsynchronised)
+        assertEquals(0x02, result.layout.frames.single().flags and 0xff)
+        assertEquals(encodedPayload.size, result.layout.frames.single().physicalPayloadSize)
+    }
+
+    @Test
     fun scansV23UnsynchronisedExtendedHeaderAndPreservesAbsoluteOffsets() {
         val extendedHeader = byteArrayOf(
             0, 0, 0, 10,

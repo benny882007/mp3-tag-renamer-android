@@ -55,7 +55,6 @@ object Id3RawTagScanner {
         }
         run {
             val features = mutableListOf<String>()
-            if ((headerFlags and 0x80) != 0 && major != 3) features += "tag-level unsynchronisation"
             if (major == 2 && (headerFlags and 0x40) != 0) features += "ID3v2.2 compression"
             if (major == 4 && (headerFlags and 0x10) != 0) features += "footer"
             if (features.isNotEmpty()) {
@@ -172,7 +171,8 @@ object Id3RawTagScanner {
                 tagEndOffset = tagEnd,
                 audioDataStartOffset = tagEnd,
                 frames = frames,
-                paddingStartOffset = paddingStart
+                paddingStartOffset = paddingStart,
+                tagUnsynchronised = major == 4 && (headerFlags and 0x80) != 0
             )
         )
     }

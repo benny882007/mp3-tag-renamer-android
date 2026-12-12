@@ -1,5 +1,7 @@
 package com.benny882007.mptagrenamer.core.metadata
 
+import java.io.ByteArrayOutputStream
+
 /**
  * Streaming ID3v2.3 unsynchronisation view over a bounded physical source range.
  *
@@ -68,6 +70,16 @@ internal class Id3UnsynchronisationReader(
                 "Unsynchronised ID3 stream ended after $index of $length logical bytes"
             )).toByte()
         }
+    }
+
+    /** Reads the remaining logical bytes up to this reader's physical boundary. */
+    fun readAllBytes(): ByteArray {
+        val output = ByteArrayOutputStream()
+        while (true) {
+            val next = readByte() ?: break
+            output.write(next)
+        }
+        return output.toByteArray()
     }
 
     /** Skips [length] logical bytes without retaining their contents. */

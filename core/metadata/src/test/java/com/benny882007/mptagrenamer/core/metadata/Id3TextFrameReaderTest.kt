@@ -241,7 +241,7 @@ class Id3TextFrameReaderTest {
     fun reportsTransformedV23AndV24FramesAsUnsupported() {
         val cases = listOf(
             3 to frame34(3, "TIT2", byteArrayOf(0, 65), formatFlags = 0x80),
-            4 to frame34(4, "TIT2", byteArrayOf(0, 65), formatFlags = 0x02)
+            4 to frame34(4, "TIT2", byteArrayOf(0, 65), formatFlags = 0x08)
         )
 
         cases.forEach { (version, frame) ->
@@ -252,6 +252,27 @@ class Id3TextFrameReaderTest {
             assertTrue(result is Id3TextFrameOutcome.Unsupported)
             assertTrue((result as Id3TextFrameOutcome.Unsupported).reason.contains("transformation"))
         }
+    }
+
+    @Test
+    fun decodesV24TagLevelAndFrameLevelUnsynchronisedText() {
+        val encodedPayload = byteArrayOf(0, 65, 0xff.toByte(), 0, 0xe1.toByte(), 66)
+        val frameLevelSource = ByteArraySource(
+            tag(4, frame34(4, "TIT2", encodedPayload, formatFlags = 0x02))
+        )
+        val frameLevelLayout = (Id3RawTagScanner.scan(frameLevelSource) as Id3ScanResult.Valid).layout
+
+        val tagLevelBytes = tag(4, frame34(4, "TIT2", encodedPayload)).also {
+            it[5] = 0x80.toByte()
+        }
+        val tagLevelSource = ByteArraySource(tagLevelBytes)
+        val tagLevelLayout = (Id3RawTagScanner.scan(tagLevelSource) as Id3ScanResult.Valid).layout
+
+        val frameLevel = Id3TextFrameReader.read(frameLevelSource, frameLevelLayout).single()
+        val tagLevel = Id3TextFrameReader.read(tagLevelSource, tagLevelLayout).single()
+
+        assertEquals(listOf("AÿáB"), (frameLevel as Id3TextFrameOutcome.Decoded).frame.values)
+        assertEquals(listOf("AÿáB"), (tagLevel as Id3TextFrameOutcome.Decoded).frame.values)
     }
 
     @Test
@@ -391,7 +412,7 @@ class Id3TextFrameReaderTest {
     @Test
     fun doesNotDecodeTransformedUserDefinedTextFrames() {
         val source = RecordingSource(
-            tag(4, frame34(4, "TXXX", byteArrayOf(3, 65), formatFlags = 0x02))
+            tag(4, frame34(4, "TXXX", byteArrayOf(3, 65), formatFlags = 0x04))
         )
         val layout = (Id3RawTagScanner.scan(source) as Id3ScanResult.Valid).layout
         source.reads.clear()
@@ -399,7 +420,7 @@ class Id3TextFrameReaderTest {
         val result = Id3TextFrameReader.read(source, layout).single()
 
         assertTrue(result is Id3TextFrameOutcome.Unsupported)
-        assertTrue((result as Id3TextFrameOutcome.Unsupported).reason.contains("unsynchronisation"))
+        assertTrue((result as Id3TextFrameOutcome.Unsupported).reason.contains("encryption"))
         assertTrue(source.reads.isEmpty())
     }
 

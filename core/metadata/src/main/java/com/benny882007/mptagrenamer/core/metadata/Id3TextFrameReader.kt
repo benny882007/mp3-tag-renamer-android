@@ -69,14 +69,21 @@ object Id3TextFrameReader {
                 )
             }
 
-            val payload = if (layout.tagUnsynchronised && layout.majorVersion == 3) {
-                Id3UnsynchronisationReader(
+            val payload = when {
+                layout.tagUnsynchronised && layout.majorVersion == 3 ->
+                    Id3UnsynchronisationReader(
+                        source = source,
+                        startOffset = frame.payloadOffset,
+                        endOffset = frame.rawEndOffset
+                    ).readBytes(frame.payloadSize)
+                layout.majorVersion == 4 && (
+                    layout.tagUnsynchronised || (frame.flags and V24_UNSYNCHRONISATION_FLAG) != 0
+                ) -> Id3UnsynchronisationReader(
                     source = source,
                     startOffset = frame.payloadOffset,
                     endOffset = frame.rawEndOffset
-                ).readBytes(frame.payloadSize)
-            } else {
-                source.read(frame.payloadOffset, frame.payloadSize)
+                ).readAllBytes()
+                else -> source.read(frame.payloadOffset, frame.payloadSize)
             }
             if (frame.id == "TXX" || frame.id == "TXXX") {
                 return@mapNotNull decodeUserTextFrame(frame.id, frame.headerOffset, payload, layout.majorVersion)
@@ -176,7 +183,7 @@ object Id3TextFrameReader {
         val transformed = when (majorVersion) {
             2 -> 0
             3 -> formatFlags and 0xe0 // compression, encryption, grouping identity
-            4 -> formatFlags and 0x4f // grouping, compression, encryption, unsync, DLI
+            4 -> formatFlags and 0x4d // grouping, compression, encryption, DLI; unsync is decoded
             else -> return "Unsupported ID3 major version"
         }
         if (transformed == 0) return null
@@ -190,10 +197,13 @@ object Id3TextFrameReader {
             if ((transformed and 0x08) != 0) features += "compression"
             if ((transformed and 0x04) != 0) features += "encryption"
             if ((transformed and 0x40) != 0) features += "grouping"
-            if ((transformed and 0x02) != 0) features += "unsynchronisation"
             if ((transformed and 0x01) != 0) features += "data length indicator"
         }
         return "Unsupported frame transformation(s): ${features.joinToString()}"
+    }
+
+    private companion object {
+        const val V24_UNSYNCHRONISATION_FLAG = 0x02
     }
 }
 
