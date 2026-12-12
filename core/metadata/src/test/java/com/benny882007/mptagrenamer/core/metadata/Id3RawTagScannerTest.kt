@@ -264,15 +264,60 @@ class Id3RawTagScannerTest {
     }
 
     @Test
-    fun reportsTagLevelUnsynchronisationAsUnsupportedRatherThanMalformed() {
-        val bytes = tag(4, frame34("TIT2", byteArrayOf(0, 65))).also {
-            it[5] = 0x80.toByte()
+    fun scansV23TagLevelUnsynchronisationAndTracksLogicalAndPhysicalFrameSizes() {
+        val logicalPayload = byteArrayOf(0, 65, 0xff.toByte(), 0xe1.toByte(), 66)
+        val bytes = tagLevelUnsynchronisedV23(frame34("TIT2", logicalPayload))
+        val result = Id3RawTagScanner.scan(bytes) as Id3ScanResult.Valid
+        val frame = result.layout.frames.single()
+
+        assertTrue(result.layout.tagUnsynchronised)
+        assertEquals(5, frame.payloadSize)
+        assertEquals(6, frame.physicalPayloadSize)
+        assertEquals(bytes.size.toLong(), result.layout.tagEndOffset)
+
+        val decoded = Id3TextFrameReader.read(
+            ByteArraySourceForTest(bytes),
+            result.layout
+        ).single() as Id3TextFrameOutcome.Decoded
+        assertEquals(listOf("AÿáB"), decoded.frame.values)
+    }
+
+    @Test
+    fun scansV23UnsynchronisedExtendedHeaderAndPreservesAbsoluteOffsets() {
+        val extendedHeader = byteArrayOf(
+            0, 0, 0, 10,
+            0x80.toByte(), 0,
+            0, 0, 0, 0,
+            0xff.toByte(), 0xe1.toByte(), 0, 0
+        )
+        val frame = frame34("TIT2", byteArrayOf(0, 65))
+        val bytes = tagLevelUnsynchronisedV23(extendedHeader + frame).also {
+            it[5] = 0xc0.toByte()
         }
 
-        val result = Id3RawTagScanner.scan(bytes)
+        val result = Id3RawTagScanner.scan(bytes) as Id3ScanResult.Valid
 
-        assertTrue(result is Id3ScanResult.Unsupported)
-        assertTrue((result as Id3ScanResult.Unsupported).reason.contains("unsynchronisation"))
+        assertEquals(24L, result.layout.frames.single().headerOffset)
+        assertEquals(bytes.size.toLong(), result.layout.tagEndOffset)
+    }
+
+    @Test
+    fun countsV23UnsynchronisedPaddingInLogicalBytes() {
+        val extendedHeader = byteArrayOf(
+            0, 0, 0, 6,
+            0, 0,
+            0, 0, 0, 2
+        )
+        val frame = frame34("TIT2", byteArrayOf(0xff.toByte()))
+        val bytes = tagLevelUnsynchronisedV23(extendedHeader + frame + byteArrayOf(0, 0))
+            .also { it[5] = 0xc0.toByte() }
+
+        val result = Id3RawTagScanner.scan(bytes) as Id3ScanResult.Valid
+
+        assertEquals(2L, result.layout.frames.single().payloadSize.toLong())
+        assertEquals(0, result.layout.frames.single().physicalPayloadSize)
+        assertEquals(2L, result.layout.paddingStartOffset?.let { 2L } ?: -1L)
+        assertEquals(bytes.size.toLong(), result.layout.tagEndOffset)
     }
 
     @Test
@@ -331,6 +376,31 @@ class Id3RawTagScannerTest {
         val result = Id3RawTagScanner.scan(tag(4, frames)) as Id3ScanResult.Valid
         assertEquals(listOf("XZZZ", "TIT2"), result.layout.frames.map { it.id })
         assertEquals(3, result.layout.frames.first().payloadSize)
+    }
+
+    private fun tagLevelUnsynchronisedV23(logicalPayload: ByteArray): ByteArray {
+        val logicalTag = tag(3, logicalPayload)
+        val encodedBody = mutableListOf<Byte>()
+        for (index in logicalPayload.indices) {
+            val current = logicalPayload[index].toInt() and 0xff
+            encodedBody += logicalPayload[index]
+            if (current == 0xff && index + 1 < logicalPayload.size) {
+                val next = logicalPayload[index + 1].toInt() and 0xff
+                if (next == 0x00 || next >= 0xe0) encodedBody += 0
+            }
+        }
+        val result = logicalTag.copyOfRange(0, 10) + encodedBody.toByteArray()
+        result[5] = 0x80.toByte()
+        return result
+    }
+
+    private class ByteArraySourceForTest(private val bytes: ByteArray) : RandomAccessByteSource {
+        override val size: Long get() = bytes.size.toLong()
+        override fun read(offset: Long, length: Int): ByteArray {
+            require(offset >= 0 && length >= 0 && offset <= size && length.toLong() <= size - offset)
+            return bytes.copyOfRange(offset.toInt(), offset.toInt() + length)
+        }
+        override fun close() = Unit
     }
 
     private class RecordingByteSource(
