@@ -134,7 +134,8 @@ object Id3TextFrameReader {
                     Id3TextFrameOutcome.Invalid(
                         id,
                         headerOffset,
-                        "User-defined text frame is missing the description/value separator"
+                        "User-defined text frame is missing the description/value separator",
+                        decodedCharsetName(payload, majorVersion)
                     )
                 } else {
                     Id3TextFrameOutcome.DecodedUserText(

@@ -360,9 +360,9 @@ class Id3TextFrameReaderTest {
         val result = Id3TextFrameReader.read(source, layout).single()
 
         assertTrue(result is Id3TextFrameOutcome.Invalid)
-        assertTrue(
-            (result as Id3TextFrameOutcome.Invalid).reason.contains("separator")
-        )
+        val invalid = result as Id3TextFrameOutcome.Invalid
+        assertTrue(invalid.reason.contains("separator"))
+        assertEquals("UTF-8", invalid.charsetName)
     }
 
     @Test
