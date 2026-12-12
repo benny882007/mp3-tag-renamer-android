@@ -46,6 +46,7 @@ ID3v2 декодируется по маркеру кодировки каждо
 - Реализованы SAF-backed random-access source, базовый UI выбора отдельных MP3/папки и пакетное чтение с отдельным результатом на файл. Проверка на реальных устройствах и разных SAF providers ещё не выполнена.
 - Parser/renderer шаблонов и policy-driven Unicode-safe filename sanitizer реализованы в `core:templates`; UI preview, transliteration и профили ещё не подключены.
 - Writer и batch rename пока не реализованы.
+- CI #259 ([run 48964135450](https://github.com/benny882007/mp3-tag-renamer-android/actions/runs/48964135450), commit `e374677`) успешно подтвердил APK assembly, dependency reports, CycloneDX SBOM и unit tests всех пяти модулей, включая template parser/renderer и filename sanitizer.
 - CI #257 ([run 48963081477](https://github.com/benny882007/mp3-tag-renamer-android/actions/runs/48963081477), commit `c0555f3`) успешно подтвердил APK assembly, dependency reports, CycloneDX SBOM и unit tests всех пяти модулей, включая `core:templates`.
 - CI #255 ([run 48962160880](https://github.com/benny882007/mp3-tag-renamer-android/actions/runs/48962160880), commit `1d60c7a`) успешно подтвердил APK assembly и unit tests `app`, `domain`, `metadata`, `storage`.
 - Текущий план реализации до бета-релиза: [дорожная карта](docs/ROADMAP.md).

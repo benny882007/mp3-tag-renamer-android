@@ -327,4 +327,7 @@ MusicBrainz, Cover Art Archive и AcoustID остаются необязател
 | 2026-12-12 | Начат этап 4: создан независимый `core:templates` module и зафиксирован grammar/rendering contract в ADR-0004. Парсер/renderer не выполняют sanitization, transliteration или файловые операции. |
 | 2026-12-12 | CI #256 (run `48962957258`, commit `f5370a1`) завершился failure на разрешении plugin artifact `org.jetbrains.kotlin.plugin.compose:2.4.10` в dependency-audit step, до компиляции проекта; это transient dependency-resolution failure. |
 | 2026-12-12 | CI #257 (run `48963081477`, commit `c0555f3`) успешно завершился: APK assembly, app/domain/metadata/storage/templates unit tests, 30 dependency configuration reports, build-environment reports и CycloneDX SBOM прошли. `core:templates` включён в dependency audit и CI test tasks. |
-| 2026-12-12 | Начат следующий подпункт этапа 4: добавлен policy-driven filename sanitizer. Он отделён от parser/renderer, не транслитерирует текст и возвращает список всех изменений; CI проверка pending. |
+| 2026-12-12 | Добавлен policy-driven filename sanitizer в `core:templates`. Он отделён от parser/renderer, не транслитерирует текст и возвращает список всех изменений. CI #259 подтвердил его тесты. |
+
+| 2026-12-12 | CI #258 (run `48963730331`, commit `7603e11`) завершился failure только из-за неверного ожидаемого количества замен в тесте sanitizer (ожидалось 4 вместо 3). Реализация не менялась; исправлен тест и его название. |
+| 2026-12-12 | CI #259 (run `48964135450`, commit `e374677`) успешно завершился: APK assembly, все пять модульных unit-test tasks, dependency reports и CycloneDX SBOM прошли. |

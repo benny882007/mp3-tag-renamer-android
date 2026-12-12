@@ -1,6 +1,6 @@
 # ADR-0005: Make filename sanitization explicit and policy-driven
 
-- **Status:** Accepted for the filename preview pipeline.
+- **Status:** Implemented; CI #259 passed.
 - **Date:** 2026-12-12
 
 ## Context
@@ -22,3 +22,9 @@ A rendered template is not yet a safe filename. Path separators, NUL and control
 - Unicode is preserved unless a normalization form is explicitly selected.
 - Different SAF providers can supply their own byte limits and forbidden-character policies.
 - The renderer, sanitizer, transliterator, and eventual rename operation remain independently testable.
+
+## Implementation status (2026-12-12)
+
+- `FilenameSanitizer` is implemented in `core:templates` with change diagnostics and policy-controlled Unicode normalization, UTF-8 byte limit, trailing-character trim, and reserved-name handling.
+- CI #259 passed on commit `e374677` (run `48964135450`), including all five module unit-test tasks, APK assembly, dependency reports, and CycloneDX SBOM.
+- UI preview and provider-specific limit selection remain unimplemented; no file operations are performed.
