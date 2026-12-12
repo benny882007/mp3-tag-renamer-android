@@ -39,4 +39,4 @@ The text-frame registry is version-specific and intentionally covers a subset of
 
 ## Validation status
 
-Binary tag-only fixtures are stored under `core/metadata/src/test/resources/fixtures`; they are not playable MP3 samples. CI #255 validates the current fixture/unit-test suite. Real-world file corpus validation and Android SAF/provider/device testing remain open.
+Binary tag-only fixtures are stored under `core/metadata/src/test/resources/fixtures`; they are not playable MP3 samples. CI #255 passed the current fixture/unit-test suite. Real-world file corpus validation and Android SAF/provider/device testing remain open.

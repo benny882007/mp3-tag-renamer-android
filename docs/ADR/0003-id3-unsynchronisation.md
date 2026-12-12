@@ -1,6 +1,6 @@
 # ADR-0003: ID3v2 unsynchronisation and physical byte ranges
 
-- Status: Implemented in code; CI validation pending
+- Status: Implemented; CI #255 passed
 - Date: 2026-12-12
 - Scope: ID3v2.3 and ID3v2.4 structural scanning and supported text-frame decoding
 
@@ -46,7 +46,7 @@ References:
 - ID3v2.4 tag-level and frame-level unsynchronisation are implemented for supported text-frame reads. Frame headers and frame-size boundaries remain physical; the reader reverses unsynchronisation only within the encoded frame payload.
 - The v2.4 decoder handles the protective terminal zero used when logical frame data ends in 0xFF, as well as escaped original 0xFF 0x00 sequences.
 - Compression and encryption remain fail-closed. CRC values are not validated or recomputed.
-- CI validation for the implementation is pending; this status must be changed only after the branch workflow passes.
+- CI #255 passed on commit `1d60c7a` (run `48962160880`), including APK assembly and unit tests for `app`, `domain`, `metadata` and `storage`.
 
 ## Consequences
 
