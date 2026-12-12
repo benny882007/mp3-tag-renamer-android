@@ -13,6 +13,7 @@ internal object Id3V23UnsynchronisedTagScanner {
         source: RandomAccessByteSource,
         logicalTagSize: Long,
         headerFlags: Int,
+        revision: Int,
         maxFrameCount: Int
     ): Id3ScanResult {
         if (logicalTagSize > Int.MAX_VALUE.toLong()) {
@@ -25,7 +26,7 @@ internal object Id3V23UnsynchronisedTagScanner {
             readExtendedHeader(cursor, remaining)
                 ?: return Id3ScanResult.Rejected("Invalid ID3v2.3 extended header")
         } else {
-            ExtendedHeaderResult(framesStartOffset = cursor.physicalOffset, paddingSize = null, consumed = 0L)
+            ExtendedHeaderResult(paddingSize = null, consumed = 0L)
         }
         remaining -= extendedHeader.consumed
         if (remaining < 0L) {
@@ -134,7 +135,7 @@ internal object Id3V23UnsynchronisedTagScanner {
         return Id3ScanResult.Valid(
             Id3RawTagLayout(
                 majorVersion = 3,
-                revision = 0,
+                revision = revision,
                 tagSize = logicalTagSize.toInt(),
                 tagEndOffset = cursor.physicalOffset,
                 audioDataStartOffset = cursor.physicalOffset,
@@ -174,14 +175,12 @@ internal object Id3V23UnsynchronisedTagScanner {
         val paddingSize = readUnsigned32(fields, 2)
         if (paddingSize > remaining - totalSize) return null
         return ExtendedHeaderResult(
-            framesStartOffset = cursor.physicalOffset,
             paddingSize = paddingSize,
             consumed = totalSize
         )
     }
 
     private data class ExtendedHeaderResult(
-        val framesStartOffset: Long,
         val paddingSize: Long?,
         val consumed: Long
     )
