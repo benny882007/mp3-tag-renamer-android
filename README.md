@@ -29,7 +29,7 @@ ID3v2 декодируется по маркеру кодировки каждо
 - `core:metadata` — независимое чтение ID3v1, структурный разбор ID3v2 и декодирование поддерживаемых текстовых кадров; запись пока не реализована.
 - `core:storage` — граница Android SAF и операций с документами.
 
-Чтение ID3v1/ID3v2, bounded scanning/decoding и начальный SAF storage слой уже реализованы. Writer, resolver, пользовательские сценарии и переименование добавляются по этапам дорожной карты.
+Чтение ID3v1, структурный разбор ID3v2.2/2.3/2.4 (включая поддерживаемые extended headers и unsynchronisation), структурное обнаружение APEv2, декодирование текстовых кадров и resolver уже реализованы. Базовые сценарии выбора файлов и чтения MP3 из папки работают через SAF. Writer, шаблоны, транслитерация и batch rename остаются в дорожной карте.
 
 ## Сборка
 
@@ -40,10 +40,11 @@ ID3v2 декодируется по маркеру кодировки каждо
 Разработка ведётся в ветке `feature/android-skeleton`; `main` не изменяется.
 
 - Android/Compose multi-module skeleton и GitHub Actions CI созданы.
-- Реализованы независимое чтение ID3v1 и структурное чтение ID3v2.2/2.3/2.4; strict text decoder, per-frame diagnostics и bounded reads.
-- Реализован SAF-backed random-access source; реальная проверка на устройствах и разных SAF providers ещё не выполнена.
-- Resolver, полноценный UI выбора файлов, шаблоны, транслитерация, безопасный writer и batch rename пока не реализованы.
-- Последний успешный CI #179 (run `48218443670`, commit `ef8eac5`) подтвердил APK assembly, Gradle Wrapper verification и unit tests `domain`, `metadata`, `storage`. Включает отдельную классификацию `EOFException` как `UnexpectedEndOfSource`. CI #178 подтвердил расширение стандартных ID3 text-frame IDs; CI #175/#176 — empty payload и неизвестные `T*` IDs. Более ранние регрессии scanner, SAF и APEv2 описаны в дорожной карте.
+- Реализованы независимое чтение ID3v1, структурный scanner ID3v2.2/2.3/2.4, поддерживаемые extended headers, tag-level unsynchronisation ID3v2.3/2.4 и frame-level unsynchronisation ID3v2.4; текстовые кадры декодируются после обратного преобразования.
+- Реализованы структурное обнаружение APEv2, per-frame diagnostics, bounded reads, metadata resolver и нормализация стандартных жанровых ссылок TCON.
+- Реализованы SAF-backed random-access source, базовый UI выбора отдельных MP3/папки и пакетное чтение с отдельным результатом на файл. Проверка на реальных устройствах и разных SAF providers ещё не выполнена.
+- Writer, редактор тегов, шаблоны, транслитерация и batch rename пока не реализованы.
+- CI #255 для commit `1d60c7a` проверяет APK assembly и unit tests `app`, `domain`, `metadata`, `storage`; статус проверки следует сверять с [run 48962160880](https://github.com/benny882007/mp3-tag-renamer-android/actions/runs/48962160880).
 - Текущий план реализации до бета-релиза: [дорожная карта](docs/ROADMAP.md).
 
 Проект пока не является готовым приложением для повседневной обработки музыкальной коллекции.
