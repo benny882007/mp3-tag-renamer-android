@@ -44,6 +44,12 @@ configurations=(
   ":core:storage|releaseRuntimeClasspath"
   ":core:storage|debugUnitTestCompileClasspath"
   ":core:storage|debugUnitTestRuntimeClasspath"
+  ":core:templates|debugCompileClasspath"
+  ":core:templates|debugRuntimeClasspath"
+  ":core:templates|releaseCompileClasspath"
+  ":core:templates|releaseRuntimeClasspath"
+  ":core:templates|debugUnitTestCompileClasspath"
+  ":core:templates|debugUnitTestRuntimeClasspath"
 )
 
 for entry in "${configurations[@]}"; do
@@ -59,7 +65,7 @@ for entry in "${configurations[@]}"; do
 done
 
 # Capture plugin/buildscript classpaths separately from application dependencies.
-for project in "" ":app" ":core:domain" ":core:metadata" ":core:storage"; do
+for project in "" ":app" ":core:domain" ":core:metadata" ":core:storage" ":core:templates"; do
   if [[ -z "$project" ]]; then
     task=":buildEnvironment"
     name="root"
