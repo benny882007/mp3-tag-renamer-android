@@ -153,7 +153,8 @@
 - [ ] Зафиксировать набор поддерживаемых transliterator IDs и тестовую матрицу письменностей; неизвестные фрагменты не удалять.
 - [ ] Пользовательские исключения/ручная корректировка результата; явно различать транслитерацию и перевод.
 - [ ] Unicode-safe sanitization, явная NFC/NFD policy (по умолчанию сохранять исходную последовательность), ограничения имени/пути провайдера.
-- [ ] Проверять пустые результаты, длину, дубликаты и коллизии после всех преобразований в отдельном filename preview/sanitization слое.
+- [x] Реализовать отдельный filename sanitizer: path separators/NUL/control characters заменяются с diagnostics; Unicode normalization выбирается явно и по умолчанию сохраняется; UTF-8 byte limit задаётся вызывающей стороной и не разрезает code point.
+- [ ] Проверять дубликаты и коллизии в filename preview; provider-specific byte limits и сохранение расширения должны задаваться до безопасного batch rename.
 - [ ] Подключить parser/renderer к UI preview и сохранять профили шаблонов и настроек.
 
 **Критерий выхода:** превью имени детерминировано, повторяемо, без сетевого доступа и без потери исходного текста.
@@ -326,3 +327,4 @@ MusicBrainz, Cover Art Archive и AcoustID остаются необязател
 | 2026-12-12 | Начат этап 4: создан независимый `core:templates` module и зафиксирован grammar/rendering contract в ADR-0004. Парсер/renderer не выполняют sanitization, transliteration или файловые операции. |
 | 2026-12-12 | CI #256 (run `48962957258`, commit `f5370a1`) завершился failure на разрешении plugin artifact `org.jetbrains.kotlin.plugin.compose:2.4.10` в dependency-audit step, до компиляции проекта; это transient dependency-resolution failure. |
 | 2026-12-12 | CI #257 (run `48963081477`, commit `c0555f3`) успешно завершился: APK assembly, app/domain/metadata/storage/templates unit tests, 30 dependency configuration reports, build-environment reports и CycloneDX SBOM прошли. `core:templates` включён в dependency audit и CI test tasks. |
+| 2026-12-12 | Начат следующий подпункт этапа 4: добавлен policy-driven filename sanitizer. Он отделён от parser/renderer, не транслитерирует текст и возвращает список всех изменений; CI проверка pending. |
