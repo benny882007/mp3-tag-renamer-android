@@ -23,14 +23,16 @@
 
 - [x] Android multi-module skeleton, Compose entry screen и Android CI.
 - [x] Независимые ID3v1 trailer locator/parser/reader.
-- [x] ID3v2.2/2.3/2.4 fail-closed structural scanner с frame offsets, sizes, flags, order и bounded header/padding reads.
+- [x] ID3v2.2/2.3/2.4 structural scanner с frame offsets, sizes, flags, order, version-specific extended headers и bounded reads.
+- [x] ID3v2.3 tag-level и ID3v2.4 tag-level/frame-level unsynchronisation; логические и физические границы кадров учитываются раздельно.
 - [x] Strict ID3v2 text decoder и bounded text-frame reader; TXX/TXXX отдельно; version-specific termination; per-frame diagnostics.
-- [x] `DefaultMp3MetadataReader` объединяет независимые ID3v1 и ID3v2 outcomes, без precedence/merge.
+- [x] Независимые ID3v1/ID3v2 outcomes, структурный APEv2 scanner и отдельный `MetadataResolver` с проверенной политикой precedence; raw outcomes не мутируются.
 - [x] Общий `RandomAccessByteSource` и SAF-backed seekable channel source.
 - [x] Базовые unit tests и CI tasks для app assemble, domain и metadata.
 - [x] Raw unknown-frame range regression: fixture helper для ID3v2.4 исправлен на synchsafe frame size; CI #129 прошёл успешно.
 - [x] Базовый пользовательский поток выбора отдельных MP3/SAF-папки, потокового обхода дерева, чтения ID3-метаданных, отображения девяти полей и выбора legacy charset подключён; пакетное чтение дерева поддерживает progress/cancellation и хранит preview не более 50 результатов. Проверено CI #207 и #208; реальные SAF providers/устройства ещё не проверены.
-- [ ] Шаблоны имён, transliteration engine, запись ID3 и безопасное batch rename ещё не реализованы.
+- [x] Чистый парсер/renderer шаблонов имён добавлен в `core:templates`; синтаксис и поведение описаны в ADR-0004.
+- [ ] UI preview, Unicode-safe sanitization, transliteration engine, профили шаблонов, запись ID3 и безопасное batch rename ещё не реализованы.
 - [ ] Локальная сборка/проверка на физическом Android устройстве и SD-карте не подтверждена.
 
 ## Зафиксированный стек (2026-12-08)
@@ -58,9 +60,12 @@
 - [x] Проверить scanner boundaries, synchsafe arithmetic, overflow, truncated header/payload, frame count cap, padding, version-specific header flags и reserved frame flags для v2.2/v2.3/v2.4; regression tests `Id3RawTagScannerTest` проходят CI #149.
 - [x] Проверить raw layout contract: offsets относятся к исходному source; lifetime source документирован; неизвестные/нетекстовые кадры остаются доступными без eager allocation. Подтверждено тестами source ownership и raw unknown-frame range.
 - [x] Проверить frame flags: разрешённые status/format bits сохраняются в raw layout, reserved bits отклоняются, transformed payload не декодируется как обычный текст; scanner/reader tests проходят CI #149.
-- [x] Проверить text reader: лимит payload до чтения/allocation; пустой payload vs encoding-only empty value; неизвестные T* IDs всех поддержанных версий без чтения payload; TXX/TXXX description/value включая пустые значения; дубликаты и исходный порядок; raw TCON без интерпретации genre notation; преобразованные кадры fail-closed. Дополнительные стандартные IDs TCR (v2.2), TMOO и TSST (v2.4) добавлены. Тесты подтверждены CI #175, #176 и #178.
+- [x] Проверить text reader: лимит payload до чтения/allocation; пустой payload vs encoding-only empty value; неизвестные T* IDs всех поддержанных версий без чтения payload; TXX/TXXX description/value включая пустые значения; дубликаты и исходный порядок; TCON декодируется без потери raw значений, стандартизованные genre references нормализуются только в resolver; compression/encryption/grouping fail-closed. Дополнительные стандартные IDs TCR (v2.2), TMOO и TSST (v2.4) добавлены. Тесты подтверждены CI #175, #176, #178 и #255.
 - [x] Проверить ID3v1 locator на APEv2/Lyrics3v2, malformed layouts, канонический EOF trailer и нестандартный trailer ordering; excessive APEv2 item count ограничен до обхода.
-- [x] Проверить классификацию `SecurityException → AccessDenied`, `EOFException → UnexpectedEndOfSource`, `UnsupportedRandomAccessException`/явного `UnsupportedOperationException → UnsupportedRandomAccess`, прочих `IOException → IoError`. Подтверждено тестами и CI #179. Структурные `Unsupported/Rejected` outcomes изолированы по тегам; operation-level I/O failure завершает весь read и не выдаёт потенциально неполный `Success`.
+- [x] Реализовать и проверить ID3v2.3/v2.4 extended headers; CRC values не валидируются и не пересчитываются.
+- [x] Реализовать bounded streaming unsynchronisation reader, ID3v2.3 tag-level scanner и ID3v2.4 tag/frame-level decoding; compression/encryption остаются fail-closed. CI #255 прошёл.
+- [x] Проверить классификацию `SecurityException → AccessDenied`, `EOFException → UnexpectedEndOfSource`, `UnsupportedRandomAccessException`/явного `UnsupportedOperationException → UnsupportedRandomAccess`, прочих `IOException → IoError`. Подтверждено тестами и CI #179. Структурные `Unsupported/Rejected` outcomes изолированы по тегам; operation-level I/O failure не выдаёт потенциально неполный `Success`.
+- [x] Согласовать пакетное чтение выбранных файлов и папки: ошибка отдельного файла превращается в его `Failure`-строку, следующие файлы читаются дальше; cancellation не поглощается. CI #255.
 - [x] Общий `UnsupportedRandomAccessException` перенесён в `core:metadata`; reader распознаёт его до общего IOException, storage не требует обратной зависимости.
 - [x] Проверить прямые зависимости по исходным imports и удалить неиспользуемые Compose artifacts `ui-graphics` и `ui-tooling-preview`; Jaudiotagger ранее удалён. Оставить `ui-tooling` только в `debugImplementation`.
 - [x] Сохранить полный resolved dependency graph для debug/release compile/runtime и debug unit-test compile/runtime всех четырёх Android-модулей, а также build environments; 24 графа и 5 build-environment отчётов сформированы и загружены артефактом CI #185 (run `48228783540`, commit `0575319`).
@@ -119,7 +124,7 @@
 - [x] Определить `MetadataFieldState`: `Absent`, `Empty`, `Decoded` (сохраняет multi-values), `Invalid`, `Unsupported`, `AmbiguousLegacy`; добавить provenance (`Id3Version`, byte offset, frame ID/index, charset) и alternatives для конфликтующих источников. Реализовано в `core:domain`, тесты CI #196.
 - [x] Реализовать `MetadataResolver` отдельно от readers; raw outcomes остаются неизменными.
 - [x] Зафиксировать default precedence: ID3v2 выше ID3v1; первый usable candidate побеждает; `Empty` блокирует fallback; `Invalid`/`Unsupported` остаются alternatives и позволяют fallback; дубликаты сохраняют порядок; ID3v2.4 `TDRC` выше `TYER`.
-- [x] Сопоставить artist, title, album, album_artist, track, disc, year, genre и composer; multi-values и alternatives сохраняются. ID3v1 genre names resolved by catalog; unknown indices remain numeric; unknown frames remain in raw outcomes.
+- [x] Сопоставить artist, title, album, album_artist, track, disc, year, genre и composer; multi-values и alternatives сохраняются. ID3v1 genre names resolved by catalog; TCON genre references normalised by version; unknown values remain unchanged; unknown frames remain in raw outcomes.
 - [x] Добавить ID3v1 genre catalog: 0–79 standard, 80–147 Winamp extensions, 148–191 later legacy extensions; 192–254 остаются числовыми, 255 означает отсутствие жанра. Источники: ID3.org и FFmpeg; CI #199.
 - [x] Заполнять `MetadataSource.charsetName` для успешно декодированных ID3v2 кадров по encoding byte: ISO-8859-1, UTF-16BE/LE (по BOM), UTF-16BE и UTF-8. Unsupported/invalid encoding не получает выдуманное имя. CI #198.
 - [x] Создать `SafMetadataReadService`: открывает `SafRandomAccessByteSource`, читает через `Mp3MetadataReader`, закрывает source через `use`, возвращает raw result и resolved `AudioMetadata`; ошибки открытия/чтения классифицируются. App tests проверяют close on success/failure; CI #200.
@@ -130,7 +135,7 @@
 - [x] Добавить `LegacyCharsetSettingsStore`: profile default и per-file override хранятся отдельно, per-file override имеет приоритет; null наследует профиль, null профиль оставляет ISO-8859-1 default. Тесты проверяют persistence, precedence, clearing и отказ неизвестной charset; CI #202.
 - [x] Подключить UI selectors для profile default и per-file override. Выбранные настройки применяются при следующем запуске чтения; после изменения экран явно просит перечитать файлы. CI #203.
 - [x] Для ID3v2 сохранить совместимость стандартных encoding bytes и diagnostics; legacy charset selection остаётся изолированным от ID3v2 и применяется только к ID3v1. Reader-level tests проверяют unsupported encoding bytes 2/3/4 с точной диагностикой для ID3v2.2/2.3/2.4; CI #224.
-- [ ] Добавить paging/batched state для больших коллекций, отмену и progress; UI не блокировать.
+- [ ] Добавить paging/batched state для больших коллекций; сейчас чтение идёт последовательно, progress/cancellation поддерживаются, UI preview ограничен 50 файлами.
 - [x] Проверить mixed encoding в одном файле, Unicode (Cyrillic, Latin, CJK, RTL, combining marks, emoji) и malformed sequences. Покрыто decoder UTF-8/UTF-16 BOM матрицей и reader regression tests для независимых UTF-8/UTF-16LE/ISO-8859-1 кадров в одном ID3v2.4 теге; malformed кадр не мешает чтению следующего. Тесты `decodesUnicodeScriptAndCombiningMarkMatrixAsUtf8ForV24`, `decodesUnicodeScriptAndSupplementaryCharacterMatrixWithUtf16Bom`, `decodesEachV24TextFrameUsingItsOwnEncoding`, `reportsMalformedTextEncodingWithoutLosingOtherFrames`; CI #224.
 
 **Критерий выхода:** список MP3 отображает понятные значения и диагностику; выбор charset не меняет файл; precedence прозрачен и тестируется.
@@ -139,15 +144,17 @@
 
 **Цель:** предсказуемо строить имя без изменения исходных тегов.
 
-- [ ] Парсер шаблонов для `{artist}`, `{title}`, `{album}`, `{album_artist}`, `{track}`, `{disc}`, `{year}`, `{genre}`, `{composer}`.
-- [ ] Условные секции для отсутствующих/пустых полей; форматирование track/disc и разделителей.
+- [x] Парсер шаблонов для `{artist}`, `{title}`, `{album}`, `{album_artist}`, `{track}`, `{disc}`, `{year}`, `{genre}`, `{composer}`; неизвестные поля и некорректный синтаксис отклоняются.
+- [x] Условные секции `[ ... ]` включаются только если все содержащиеся поля доступны; вложенные секции отклоняются.
+- [x] Форматирование `{track:02}`/`{disc:02}`: нули добавляются к ведущему числу, суффикс `/total` сохраняется; неподходящие значения не изменяются и сопровождаются diagnostic.
+- [x] Renderer использует выбранный MetadataFieldState: multi-values сохраняет порядок; AmbiguousLegacy выводит verbatim с warning; Absent/Empty/Invalid/Unsupported считаются отсутствующими; sanitization/transliteration не выполняются внутри renderer.
 - [ ] Режим «как есть» и отдельный режим transliteration; исходные ID3 значения остаются неизменными.
 - [ ] Проверить ICU4J 79.1 на фактическом minSdk приложения, Java/desugaring и runtime; измерить APK size до/после R8.
 - [ ] Зафиксировать набор поддерживаемых transliterator IDs и тестовую матрицу письменностей; неизвестные фрагменты не удалять.
 - [ ] Пользовательские исключения/ручная корректировка результата; явно различать транслитерацию и перевод.
 - [ ] Unicode-safe sanitization, явная NFC/NFD policy (по умолчанию сохранять исходную последовательность), ограничения имени/пути провайдера.
-- [ ] Проверять пустые результаты, длину, дубликаты и коллизии после всех преобразований.
-- [ ] Сохранять профили шаблонов и настроек.
+- [ ] Проверять пустые результаты, длину, дубликаты и коллизии после всех преобразований в отдельном filename preview/sanitization слое.
+- [ ] Подключить parser/renderer к UI preview и сохранять профили шаблонов и настроек.
 
 **Критерий выхода:** превью имени детерминировано, повторяемо, без сетевого доступа и без потери исходного текста.
 
@@ -313,3 +320,7 @@ MusicBrainz, Cover Art Archive и AcoustID остаются необязател
 | 2026-12-12 | CI #224 (run `48925913662`, commit `2a3877f`) успешно завершился. Reader-level regression test проверяет unsupported encoding bytes 2/3/4 и точные version-specific diagnostics для ID3v2.2/2.3/2.4, включая frame ID и source offset. Подтверждена изоляция legacy charset: `DefaultMp3MetadataReader` передаёт её только в `Id3v1TagReader`; `Id3v2` декодируется по стандартному encoding byte и не переинтерпретируется настройкой ID3v1. Build/tests, resolved dependency reports, CycloneDX SBOM и upload dependency audit reports завершились успешно. `main` не изменялась.
 
 | 2026-12-12 | Аудит Unicode/encoding coverage этапа 3: существующие тесты подтверждают кириллицу, Latin, CJK, арабское и еврейское письмо (RTL), combining mark и emoji в UTF-8 и UTF-16 с BOM. Интеграционный reader test проверяет один ID3v2.4 tag с кадрами UTF-8, UTF-16LE и ISO-8859-1, включая charset provenance и offsets; malformed UTF-8 frame помечается Invalid, следующий корректный кадр всё равно декодируется. Пункт закрыт по уже успешному CI #224; production behavior не менялся.
+
+| 2026-12-12 | CI #255 (run `48962160880`, commit `1d60c7a`) успешно завершился: APK assembly, app/domain/metadata/storage unit tests, dependency reports и CycloneDX SBOM прошли. Проверены ID3v2.4 tag-level/frame-level unsynchronisation, ID3v2.3 tag-level unsynchronisation и per-file batch failure handling. |
+| 2026-12-12 | Документация синхронизирована с кодом в commit `a4a6737`: README, ID3 support matrix, ADR-0002 и ADR-0003 отражают resolver, extended headers, unsynchronisation и APEv2 scanner. |
+| 2026-12-12 | Начат этап 4: создан независимый `core:templates` module и зафиксирован grammar/rendering contract в ADR-0004. Парсер/renderer не выполняют sanitization, transliteration или файловые операции. |

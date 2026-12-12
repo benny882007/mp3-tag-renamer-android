@@ -28,8 +28,9 @@ ID3v2 декодируется по маркеру кодировки каждо
 - `core:domain` — модели метаданных и статусы декодирования.
 - `core:metadata` — независимое чтение ID3v1, структурный разбор ID3v2 и декодирование поддерживаемых текстовых кадров; запись пока не реализована.
 - `core:storage` — граница Android SAF и операций с документами.
+- `core:templates` — чистый парсер/рендерер шаблонов имён; зависит только от `core:domain`.
 
-Чтение ID3v1, структурный разбор ID3v2.2/2.3/2.4 (включая поддерживаемые extended headers и unsynchronisation), структурное обнаружение APEv2, декодирование текстовых кадров и resolver уже реализованы. Базовые сценарии выбора файлов и чтения MP3 из папки работают через SAF. Writer, шаблоны, транслитерация и batch rename остаются в дорожной карте.
+Чтение ID3v1, структурный разбор ID3v2.2/2.3/2.4 (включая поддерживаемые extended headers и unsynchronisation), структурное обнаружение APEv2, декодирование текстовых кадров и resolver реализованы. Базовые сценарии выбора файлов и чтения MP3 из папки работают через SAF. В `core:templates` добавлены парсер и renderer шаблонов; UI preview, sanitization, transliteration, профили, writer и batch rename остаются в дорожной карте.
 
 ## Сборка
 
@@ -43,7 +44,8 @@ ID3v2 декодируется по маркеру кодировки каждо
 - Реализованы независимое чтение ID3v1, структурный scanner ID3v2.2/2.3/2.4, поддерживаемые extended headers, tag-level unsynchronisation ID3v2.3/2.4 и frame-level unsynchronisation ID3v2.4; текстовые кадры декодируются после обратного преобразования.
 - Реализованы структурное обнаружение APEv2, per-frame diagnostics, bounded reads, metadata resolver и нормализация стандартных жанровых ссылок TCON.
 - Реализованы SAF-backed random-access source, базовый UI выбора отдельных MP3/папки и пакетное чтение с отдельным результатом на файл. Проверка на реальных устройствах и разных SAF providers ещё не выполнена.
-- Writer, редактор тегов, шаблоны, транслитерация и batch rename пока не реализованы.
+- Parser/renderer шаблонов имён реализованы в `core:templates`; UI preview, Unicode-safe sanitization, transliteration и профили ещё не подключены.
+- Writer и batch rename пока не реализованы.
 - CI #255 ([run 48962160880](https://github.com/benny882007/mp3-tag-renamer-android/actions/runs/48962160880), commit `1d60c7a`) успешно подтвердил APK assembly и unit tests `app`, `domain`, `metadata`, `storage`.
 - Текущий план реализации до бета-релиза: [дорожная карта](docs/ROADMAP.md).
 
