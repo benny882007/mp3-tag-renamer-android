@@ -202,9 +202,7 @@ object Id3TextFrameReader {
         return "Unsupported frame transformation(s): ${features.joinToString()}"
     }
 
-    private companion object {
-        const val V24_UNSYNCHRONISATION_FLAG = 0x02
-    }
+    private const val V24_UNSYNCHRONISATION_FLAG = 0x02
 }
 
 data class Id3DecodedTextFrame(
