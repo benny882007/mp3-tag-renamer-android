@@ -16,6 +16,10 @@ internal class Id3UnsynchronisationReader(
     var physicalOffset: Long = startOffset
         private set
 
+    /** Physical source offset of the most recently returned logical byte. */
+    var lastLogicalByteStartOffset: Long? = null
+        private set
+
     private var previousLogicalByte: Int? = null
     private var bufferStart = -1L
     private var buffer = ByteArray(0)
@@ -37,12 +41,14 @@ internal class Id3UnsynchronisationReader(
             val following = readPhysicalByte(physicalOffset + 1L)
             if (following == 0x00 || following >= 0xe0) {
                 // Consume the inserted zero and the following original byte together.
+                lastLogicalByteStartOffset = physicalOffset + 1L
                 physicalOffset += 2L
                 previousLogicalByte = following
                 return following
             }
         }
 
+        lastLogicalByteStartOffset = physicalOffset
         physicalOffset += 1L
         previousLogicalByte = current
         return current
