@@ -115,10 +115,10 @@ class PlatformIcuDiagnosticsTest {
                             .put("gcCountDelta", if (gcBefore >= 0 && gcAfter >= 0) gcAfter - gcBefore else JSONObject.NULL)
                     )
                 }
-                put(
+                this@apply.put(
                     JSONObject()
                         .put("id", id)
-                        .put("instanceCreationNanos", coldInitNanos)
+                        .put("instanceCreationNanos", instanceCreationNanos)
                         .put("batches", batchResults)
                 )
             }
