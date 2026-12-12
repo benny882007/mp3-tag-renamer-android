@@ -71,7 +71,7 @@ class PlatformIcuDiagnosticsTest {
         report.put("corpusOutputs", outputs)
 
         val benchmarkIds = presentCandidates.filter {
-            it in setOf("Any-Latin", "Cyrillic-Latin", "Katakana-Latin", "Hiragana-Latin")
+            it in setOf("Any-Latin", "Cyrillic-Latin", "Katakana-Latin", "Hiragana-Latin", "Japanese-Latin", "Han-Latin")
         }
         report.put("benchmarks", JSONArray().apply {
             benchmarkIds.forEach { id ->
@@ -124,10 +124,15 @@ class PlatformIcuDiagnosticsTest {
             }
         })
 
-        Log.i(TAG, report.toString())
+        val serialized = report.toString()
+        val chunks = serialized.chunked(LOG_CHUNK_SIZE)
+        chunks.forEachIndexed { index, chunk ->
+            Log.i(TAG, "part=${index + 1}/${chunks.size} $chunk")
+        }
     }
 
     private companion object {
         const val TAG = "PlatformIcuDiagnostics"
+        const val LOG_CHUNK_SIZE = 3_000
     }
 }

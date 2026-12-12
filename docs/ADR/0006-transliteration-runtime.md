@@ -40,7 +40,7 @@ The filename mode is opt-in and affects only generated filenames. It must not tr
 ## Diagnostic implementation
 
 - `app/src/androidTest/java/com/benny882007/mptagrenamer/PlatformIcuDiagnosticsTest.kt` enumerates available IDs, records candidate outputs for the four target language groups, and measures first observed instance creation in the test process plus warm batches of 50/500/5,000/20,000 strings.
-- The test logs a JSON record under Logcat tag `PlatformIcuDiagnostics`. It is test-only and adds no production ICU dependency.
+- The test logs JSON in 3,000-character chunks under Logcat tag `PlatformIcuDiagnostics` to avoid Android log-line truncation. It is test-only and adds no production ICU dependency.
 - CI assembles the androidTest APK to catch API/signature and test-compilation issues; it does not claim device execution.
 
 ## Measurement protocol
