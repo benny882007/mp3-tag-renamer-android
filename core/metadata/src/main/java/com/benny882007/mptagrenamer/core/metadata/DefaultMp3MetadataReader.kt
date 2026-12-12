@@ -23,6 +23,7 @@ class DefaultMp3MetadataReader : Mp3MetadataReader {
     ): MetadataReadResult {
         return try {
             val id3v1 = Id3v1TagReader.read(source, id3v1LegacyCharset)
+            val apeV2 = ApeV2TagScanner.scan(source)
             val id3v2 = when (val scan = Id3RawTagScanner.scan(source)) {
                 is Id3ScanResult.Valid -> Id3v2ScanOutcome.Found(
                     layout = scan.layout,
@@ -34,7 +35,8 @@ class DefaultMp3MetadataReader : Mp3MetadataReader {
             }
             MetadataReadResult.Success(
                 id3v1 = id3v1,
-                id3v2 = id3v2
+                id3v2 = id3v2,
+                apeV2 = apeV2
             )
         } catch (_: SecurityException) {
             MetadataReadResult.Failure(MetadataReadFailure.AccessDenied)

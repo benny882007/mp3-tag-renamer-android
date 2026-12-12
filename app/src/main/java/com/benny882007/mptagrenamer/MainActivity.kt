@@ -515,6 +515,17 @@ private fun MainScreen() {
                                     color = MaterialTheme.colorScheme.error
                                 )
                                 is MetadataReadResult.Success -> {
+                                    when (val apeV2 = raw.apeV2) {
+                                        is com.benny882007.mptagrenamer.core.metadata.ApeV2ScanOutcome.Malformed -> Text(
+                                            stringResource(R.string.metadata_apev2_malformed, apeV2.reason),
+                                            color = MaterialTheme.colorScheme.error
+                                        )
+                                        is com.benny882007.mptagrenamer.core.metadata.ApeV2ScanOutcome.Unsupported -> Text(
+                                            stringResource(R.string.metadata_apev2_unsupported, apeV2.reason),
+                                            color = MaterialTheme.colorScheme.error
+                                        )
+                                        else -> Unit
+                                    }
                                     when (val id3v2 = raw.id3v2) {
                                         is Id3v2ScanOutcome.Unsupported -> Text(
                                             stringResource(R.string.metadata_id3v2_not_read, id3v2.reason),

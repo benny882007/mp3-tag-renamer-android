@@ -23,7 +23,8 @@ interface Mp3MetadataReader {
 sealed interface MetadataReadResult {
     data class Success(
         val id3v1: Id3v1TagReadResult,
-        val id3v2: Id3v2ScanOutcome
+        val id3v2: Id3v2ScanOutcome,
+        val apeV2: ApeV2ScanOutcome = ApeV2ScanOutcome.NotPresent
     ) : MetadataReadResult
 
     /** The input was positively identified as an unsupported file type. */
@@ -55,3 +56,21 @@ enum class MetadataReadFailure {
     InvalidMetadata,
     IoError
 }
+
+
+/** Independent structural outcome for a trailing APEv2 tag. */
+sealed interface ApeV2ScanOutcome {
+    data class Found(val layout: ApeV2TagLayout) : ApeV2ScanOutcome
+    data object NotPresent : ApeV2ScanOutcome
+    data class Unsupported(val reason: String) : ApeV2ScanOutcome
+    data class Malformed(val reason: String) : ApeV2ScanOutcome
+}
+
+data class ApeV2TagLayout(
+    val tagStartOffset: Long,
+    val tagEndOffset: Long,
+    /** APE size field: item bytes plus 32-byte footer; header is excluded. */
+    val tagSize: Long,
+    val itemCount: Int,
+    val hasHeader: Boolean
+)
