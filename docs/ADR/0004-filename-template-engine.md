@@ -1,6 +1,6 @@
 # ADR-0004: Keep filename template parsing and rendering pure
 
-- **Status:** Accepted for the first template-engine increment.
+- **Status:** Implemented; CI #257 passed.
 - **Date:** 2026-12-12
 
 ## Context
@@ -31,3 +31,9 @@ Filename templates consume resolved metadata but must not depend on Android UI, 
 - Multi-value metadata remains deterministic and ordered.
 - Ambiguous legacy text is not discarded, but its uncertainty remains visible.
 - A later filename-sanitization layer can apply provider/path constraints after template rendering without changing tag values.
+
+## Implementation status (2026-12-12)
+
+- Parser and renderer are implemented in `core:templates`.
+- CI #257 passed on commit `c0555f3` (run `48963081477`): APK assembly, all five module unit-test tasks, dependency reports, and CycloneDX SBOM succeeded.
+- UI preview, sanitization, transliteration, profile persistence, writer, and rename remain outside this increment.
