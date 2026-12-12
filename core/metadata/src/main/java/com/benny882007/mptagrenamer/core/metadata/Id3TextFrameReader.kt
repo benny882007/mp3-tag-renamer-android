@@ -69,7 +69,15 @@ object Id3TextFrameReader {
                 )
             }
 
-            val payload = source.read(frame.payloadOffset, frame.payloadSize)
+            val payload = if (layout.tagUnsynchronised && layout.majorVersion == 3) {
+                Id3UnsynchronisationReader(
+                    source = source,
+                    startOffset = frame.payloadOffset,
+                    endOffset = frame.rawEndOffset
+                ).readBytes(frame.payloadSize)
+            } else {
+                source.read(frame.payloadOffset, frame.payloadSize)
+            }
             if (frame.id == "TXX" || frame.id == "TXXX") {
                 return@mapNotNull decodeUserTextFrame(frame.id, frame.headerOffset, payload, layout.majorVersion)
             }
