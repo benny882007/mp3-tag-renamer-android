@@ -276,6 +276,19 @@ class Id3TextFrameReaderTest {
     }
 
     @Test
+    fun removesV24ProtectiveZeroAfterFinalFf() {
+        val encodedPayload = byteArrayOf(0, 65, 0xff.toByte(), 0)
+        val source = ByteArraySource(
+            tag(4, frame34(4, "TIT2", encodedPayload, formatFlags = 0x02))
+        )
+        val layout = (Id3RawTagScanner.scan(source) as Id3ScanResult.Valid).layout
+
+        val result = Id3TextFrameReader.read(source, layout).single()
+
+        assertEquals(listOf("Aÿ"), (result as Id3TextFrameOutcome.Decoded).frame.values)
+    }
+
+    @Test
     fun skipsNonTextFrameWithoutReadingItsPayload() {
         val bytes = tag(
             4,

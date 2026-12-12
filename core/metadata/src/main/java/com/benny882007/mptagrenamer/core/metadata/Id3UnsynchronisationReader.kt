@@ -43,7 +43,13 @@ internal class Id3UnsynchronisationReader(
         val current = readPhysicalByte(physicalOffset)
         val previous = previousLogicalByte
 
-        if (previous == 0xff && current == 0x00 && physicalOffset + 1L < endOffset) {
+        if (previous == 0xff && current == 0x00) {
+            if (physicalOffset + 1L >= endOffset) {
+                // ID3v2.4 permits a protective zero as the final encoded frame byte
+                // when the logical frame data ends in 0xff.
+                physicalOffset++
+                return null
+            }
             val following = readPhysicalByte(physicalOffset + 1L)
             if (following == 0x00 || following >= 0xe0) {
                 // Consume the inserted zero and the following original byte together.
