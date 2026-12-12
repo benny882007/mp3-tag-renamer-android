@@ -65,14 +65,14 @@ class Id3v1TagReaderTest {
     }
 
     @Test
-    fun reportsMalformedTrailingApeV2() {
+    fun doesNotMisclassifyMalformedApeV2AsId3v1() {
         val malformed = ByteArray(32).apply {
             "APETAGEX".encodeToByteArray().copyInto(this)
             putU32(8, 2000L)
             putU32(12, 0xffff_ffffL)
         }
         assertEquals(
-            Id3v1TagReadResult.MalformedApeV2,
+            Id3v1TagReadResult.NotPresent,
             Id3v1TagReader.read(ByteArraySource(tagBytes() + malformed))
         )
     }

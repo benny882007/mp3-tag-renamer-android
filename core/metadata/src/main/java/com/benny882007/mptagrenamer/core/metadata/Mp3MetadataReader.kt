@@ -15,7 +15,7 @@ interface Mp3MetadataReader {
 }
 
 /**
- * A successful read operation reports both tag locations independently.
+ * A successful read operation reports ID3v1, ID3v2 and APEv2 independently.
  *
  * This result intentionally does not merge fields into AudioMetadata: precedence,
  * per-field fallback and duplicate-frame resolution belong to a separate resolver.

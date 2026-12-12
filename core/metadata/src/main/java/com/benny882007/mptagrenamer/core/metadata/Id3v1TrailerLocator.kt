@@ -43,7 +43,7 @@ object Id3v1TrailerLocator {
         }
 
         val apeStart = parseApeV2FooterAndItems(source, footerOffset, footer)
-            ?: return Id3v1TrailerLocationResult.MalformedApeV2
+            ?: return Id3v1TrailerLocationResult.NotPresent
 
         val id3Offset = apeStart - ID3V1_SIZE
         if (id3Offset < 0L) return Id3v1TrailerLocationResult.NotPresent
@@ -145,5 +145,4 @@ sealed interface Id3v1TrailerLocationResult {
         Id3v1TrailerLocationResult
 
     data object NotPresent : Id3v1TrailerLocationResult
-    data object MalformedApeV2 : Id3v1TrailerLocationResult
 }

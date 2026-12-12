@@ -72,14 +72,14 @@ class Id3v1TrailerLocatorTest {
     }
 
     @Test
-    fun rejectsMalformedApeV2FooterInsteadOfGuessing() {
+    fun doesNotTreatMalformedApeV2AsAnId3v1Trailer() {
         val malformed = apeV2FooterOnly().copyOf().apply {
             // Declared size exceeds the available file region.
             putU32(12, 0xffff_ffffL)
         }
         val bytes = audio() + id3v1() + malformed
         assertEquals(
-            Id3v1TrailerLocationResult.MalformedApeV2,
+            Id3v1TrailerLocationResult.NotPresent,
             Id3v1TrailerLocator.locate(ByteArraySource(bytes))
         )
     }

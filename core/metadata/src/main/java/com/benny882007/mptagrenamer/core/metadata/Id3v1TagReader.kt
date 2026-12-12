@@ -27,8 +27,6 @@ object Id3v1TagReader {
                 }
             }
             Id3v1TrailerLocationResult.NotPresent -> Id3v1TagReadResult.NotPresent
-            Id3v1TrailerLocationResult.MalformedApeV2 ->
-                Id3v1TagReadResult.MalformedApeV2
         }
 }
 
@@ -40,7 +38,6 @@ sealed interface Id3v1TagReadResult {
     ) : Id3v1TagReadResult
 
     data object NotPresent : Id3v1TagReadResult
-    data object MalformedApeV2 : Id3v1TagReadResult
 
     /** The located trailer changed or failed parser validation between reads. */
     data object InvalidTrailer : Id3v1TagReadResult

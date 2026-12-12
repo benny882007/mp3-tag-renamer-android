@@ -89,7 +89,8 @@ class DefaultMp3MetadataReaderTest {
             malformedApeV2Footer()
         val result = read(ByteArraySource(bytes)) as MetadataReadResult.Success
 
-        assertTrue(result.id3v1 is Id3v1TagReadResult.MalformedApeV2)
+        assertEquals(Id3v1TagReadResult.NotPresent, result.id3v1)
+        assertTrue(result.apeV2 is ApeV2ScanOutcome.Malformed)
         assertTrue(result.id3v2 is Id3v2ScanOutcome.Found)
     }
 
