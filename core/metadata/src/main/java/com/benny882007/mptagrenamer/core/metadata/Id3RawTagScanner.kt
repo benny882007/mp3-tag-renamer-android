@@ -55,7 +55,7 @@ object Id3RawTagScanner {
         }
         run {
             val features = mutableListOf<String>()
-            if ((headerFlags and 0x80) != 0) features += "tag-level unsynchronisation"
+            if ((headerFlags and 0x80) != 0 && major != 3) features += "tag-level unsynchronisation"
             if (major == 2 && (headerFlags and 0x40) != 0) features += "ID3v2.2 compression"
             if (major == 4 && (headerFlags and 0x10) != 0) features += "footer"
             if (features.isNotEmpty()) {
@@ -67,6 +67,15 @@ object Id3RawTagScanner {
 
         val tagPayloadSize = readSynchsafe(header, 6)
             ?: return Id3ScanResult.Rejected("Invalid synchsafe tag size")
+        if (major == 3 && (headerFlags and 0x80) != 0) {
+            return Id3V23UnsynchronisedTagScanner.scan(
+                source = source,
+                logicalTagSize = tagPayloadSize,
+                headerFlags = headerFlags,
+                revision = revision,
+                maxFrameCount = maxFrameCount
+            )
+        }
         val tagEnd = HEADER_SIZE.toLong() + tagPayloadSize
         if (tagEnd > fileSize) {
             return Id3ScanResult.Rejected("ID3 tag extends beyond input")
@@ -336,7 +345,8 @@ data class Id3RawTagLayout(
     val tagEndOffset: Long,
     val audioDataStartOffset: Long,
     val frames: List<Id3RawFrame>,
-    val paddingStartOffset: Long?
+    val paddingStartOffset: Long?,
+    val tagUnsynchronised: Boolean = false
 )
 
 data class Id3RawFrame(
@@ -345,5 +355,7 @@ data class Id3RawFrame(
     val payloadOffset: Long,
     val payloadSize: Int,
     val flags: Int,
-    val rawEndOffset: Long
+    val rawEndOffset: Long,
+    /** Physical payload byte count; may differ from logical payloadSize after unsynchronisation. */
+    val physicalPayloadSize: Int = payloadSize
 )
