@@ -74,6 +74,16 @@ class DefaultMp3MetadataReaderTest {
     }
 
     @Test
+    fun exposesApeV2AsIndependentReadOutcome() {
+        val bytes = ByteArray(64) + apeV2Footer()
+        val result = read(ByteArraySource(bytes)) as MetadataReadResult.Success
+
+        assertTrue(result.apeV2 is ApeV2ScanOutcome.Found)
+        assertEquals(Id3v1TagReadResult.NotPresent, result.id3v1)
+        assertEquals(Id3v2ScanOutcome.NotPresent, result.id3v2)
+    }
+
+    @Test
     fun retainsValidId3v2WhenId3v1TrailerIsMalformed() {
         val bytes = id3v2Tag() + ByteArray(256) { 0x55.toByte() } +
             malformedApeV2Footer()
@@ -140,6 +150,14 @@ class DefaultMp3MetadataReaderTest {
         this[0] = 'T'.code.toByte()
         this[1] = 'A'.code.toByte()
         this[2] = 'G'.code.toByte()
+    }
+
+    private fun apeV2Footer(): ByteArray = ByteArray(32).apply {
+        "APETAGEX".encodeToByteArray().copyInto(this, 0)
+        putU32(8, 2000L)
+        putU32(12, 32L)
+        putU32(16, 0L)
+        putU32(20, 0L)
     }
 
     private fun malformedApeV2Footer(): ByteArray = ByteArray(32).apply {

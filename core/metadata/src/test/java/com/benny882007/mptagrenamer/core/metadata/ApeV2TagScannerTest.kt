@@ -34,6 +34,13 @@ class ApeV2TagScannerTest {
     }
 
     @Test
+    fun doesNotTreatSignatureAtMinus160AsApeWithoutId3v1Trailer() {
+        val bytes = ByteArray(192)
+        "APETAGEX".encodeToByteArray().copyInto(bytes, 32)
+        assertEquals(ApeV2ScanOutcome.NotPresent, ApeV2TagScanner.scan(Source(bytes)))
+    }
+
+    @Test
     fun reportsMalformedApeV2WithoutChangingId3v1Result() {
         val malformed = apeTag(header = false, items = byteArrayOf()).copyOf().apply {
             putU32(12, 0xffff_ffffL)

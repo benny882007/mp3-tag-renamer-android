@@ -27,7 +27,10 @@ object ApeV2TagScanner {
         val candidateOffsets = buildList {
             add(source.size - BLOCK_SIZE)
             if (source.size >= ID3V1_SIZE + BLOCK_SIZE) {
-                add(source.size - ID3V1_SIZE - BLOCK_SIZE)
+                val id3v1Offset = source.size - ID3V1_SIZE
+                if (source.read(id3v1Offset, 3).contentEquals("TAG".encodeToByteArray())) {
+                    add(id3v1Offset - BLOCK_SIZE)
+                }
             }
         }.distinct()
 
@@ -39,7 +42,11 @@ object ApeV2TagScanner {
 
             val version = u32(footer, 8)
             if (version != VERSION_V2) {
-                unsupportedReason = "Unsupported APE version: $version"
+                unsupportedReason = if (version == VERSION_V1) {
+                    "APEv1 is not supported by this reader"
+                } else {
+                    "Unsupported APE version: $version"
+                }
                 continue
             }
             val parsed = parseV2(source, footerOffset, footer)
