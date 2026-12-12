@@ -314,9 +314,9 @@ class Id3RawTagScannerTest {
 
         val result = Id3RawTagScanner.scan(bytes) as Id3ScanResult.Valid
 
-        assertEquals(2L, result.layout.frames.single().payloadSize.toLong())
-        assertEquals(0, result.layout.frames.single().physicalPayloadSize)
-        assertEquals(2L, result.layout.paddingStartOffset?.let { 2L } ?: -1L)
+        assertEquals(1, result.layout.frames.single().payloadSize)
+        assertEquals(2, result.layout.frames.single().physicalPayloadSize)
+        assertEquals(32L, result.layout.paddingStartOffset)
         assertEquals(bytes.size.toLong(), result.layout.tagEndOffset)
     }
 
