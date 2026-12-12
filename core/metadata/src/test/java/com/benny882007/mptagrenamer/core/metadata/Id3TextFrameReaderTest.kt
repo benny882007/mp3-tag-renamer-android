@@ -78,6 +78,29 @@ class Id3TextFrameReaderTest {
     }
 
     @Test
+    fun reportsUnsupportedEncodingBytesWithoutGuessingCharset() {
+        val cases = listOf(
+            Triple(2, frame22("TXX", byteArrayOf(2, 0, 65)), "Unsupported text encoding byte 2 for ID3v2.2"),
+            Triple(3, frame34(3, "TIT2", byteArrayOf(3, 65)), "Unsupported text encoding byte 3 for ID3v2.3"),
+            Triple(4, frame34(4, "TIT2", byteArrayOf(4, 65)), "Unsupported text encoding byte 4 for ID3v2.4")
+        )
+
+        cases.forEach { (version, frame, reason) ->
+            val source = ByteArraySource(tag(version, frame))
+            val layout = (Id3RawTagScanner.scan(source) as Id3ScanResult.Valid).layout
+
+            assertEquals(
+                Id3TextFrameOutcome.Unsupported(
+                    if (version == 2) "TXX" else "TIT2",
+                    10L,
+                    reason
+                ),
+                Id3TextFrameReader.read(source, layout).single()
+            )
+        }
+    }
+
+    @Test
     fun recognizesLessCommonStandardTextFrames() {
         val cases = listOf(
             Triple(2, frame22("TCR", byteArrayOf(0) + "Copyright".toByteArray(Charsets.ISO_8859_1)), "Copyright"),
