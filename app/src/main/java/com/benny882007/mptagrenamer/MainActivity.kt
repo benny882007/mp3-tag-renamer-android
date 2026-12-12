@@ -514,6 +514,17 @@ private fun MainScreen() {
                                     color = MaterialTheme.colorScheme.error
                                 )
                                 is MetadataReadResult.Success -> {
+                                    when (val id3v2 = raw.id3v2) {
+                                        is Id3v2ScanOutcome.Unsupported -> Text(
+                                            stringResource(R.string.metadata_id3v2_not_read, id3v2.reason),
+                                            color = MaterialTheme.colorScheme.error
+                                        )
+                                        is Id3v2ScanOutcome.Rejected -> Text(
+                                            stringResource(R.string.metadata_id3v2_rejected, id3v2.reason),
+                                            color = MaterialTheme.colorScheme.error
+                                        )
+                                        else -> Unit
+                                    }
                                     val metadata = fileResult.result.metadata
                                     if (metadata != null) {
                                         MetadataFieldText(stringResource(R.string.metadata_title), metadata.title)

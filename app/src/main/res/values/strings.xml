@@ -35,6 +35,8 @@
     <string name="metadata_read_cancelled">Чтение отменено: обработано %1$d из %2$d.</string>
     <string name="metadata_results_count">Обработано файлов: %1$d</string>
     <string name="metadata_read_failure">Ошибка чтения: %1$s</string>
+    <string name="metadata_id3v2_not_read">Тег ID3v2 не обработан; значения могут быть взяты только из ID3v1. Причина: %1$s</string>
+    <string name="metadata_id3v2_rejected">Структура тега ID3v2 отклонена; значения из него не используются. Причина: %1$s</string>
     <string name="metadata_unsupported_file">Неподдерживаемый тип файла.</string>
     <string name="metadata_field_value">%1$s: %2$s</string>
     <string name="metadata_absent">отсутствует</string>
