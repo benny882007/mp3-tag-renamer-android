@@ -1,6 +1,6 @@
 # ADR-0003: ID3v2 unsynchronisation and physical byte ranges
 
-- Status: Accepted for implementation
+- Status: Implemented in code; CI validation pending
 - Date: 2026-12-12
 - Scope: ID3v2.3 and ID3v2.4 structural scanning and supported text-frame decoding
 
@@ -37,6 +37,16 @@ References:
 - Text reader: decoded values after unsynchronisation for both versions; no change for unflagged data.
 - Bounded I/O: large unknown v2.3 payload is streamed in bounded chunks without allocation; large unknown v2.4 payload is still skipped without reading.
 - Regression: extended-header parsing and absolute physical offsets remain correct; compression and encryption remain unsupported.
+
+
+
+## Implementation status (2026-12-12)
+
+- ID3v2.3 tag-level unsynchronisation is implemented with a streaming logical-byte reader. Extended headers and frame headers are parsed from the logical stream; frame payload logical sizes and physical source ranges are tracked separately.
+- ID3v2.4 tag-level and frame-level unsynchronisation are implemented for supported text-frame reads. Frame headers and frame-size boundaries remain physical; the reader reverses unsynchronisation only within the encoded frame payload.
+- The v2.4 decoder handles the protective terminal zero used when logical frame data ends in 0xFF, as well as escaped original 0xFF 0x00 sequences.
+- Compression and encryption remain fail-closed. CRC values are not validated or recomputed.
+- CI validation for the implementation is pending; this status must be changed only after the branch workflow passes.
 
 ## Consequences
 
