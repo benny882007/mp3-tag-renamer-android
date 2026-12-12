@@ -52,9 +52,9 @@ internal class Id3UnsynchronisationReader(
     fun readBytes(length: Int): ByteArray {
         require(length >= 0)
         return ByteArray(length) { index ->
-            readByte() ?: throw java.io.EOFException(
+            (readByte() ?: throw java.io.EOFException(
                 "Unsynchronised ID3 stream ended after $index of $length logical bytes"
-            )
+            )).toByte()
         }
     }
 
