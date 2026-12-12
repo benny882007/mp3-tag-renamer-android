@@ -16,13 +16,19 @@ object ApeV2TagScanner {
     private const val HEADER_PRESENT = 1L shl 31
     private const val NO_FOOTER = 1L shl 30
     private const val IS_HEADER = 1L shl 29
-    private const val RESERVED_FLAGS_MASK = 0x1fff_fff8L
+    private const val RESERVED_FLAGS_MASK = 0x1fff_ffffL
     private const val ITEM_RESERVED_FLAGS_MASK = 0xffff_fff8L
     private const val MAX_ITEMS = 16_384L
     private val signature = "APETAGEX".encodeToByteArray()
 
-    fun scan(source: RandomAccessByteSource): ApeV2ScanOutcome {
-        if (source.size < BLOCK_SIZE) return ApeV2ScanOutcome.NotPresent
+    fun scan(
+        source: RandomAccessByteSource,
+        minimumOffset: Long = 0L
+    ): ApeV2ScanOutcome {
+        require(minimumOffset >= 0L) { "minimumOffset must not be negative" }
+        if (source.size < BLOCK_SIZE || minimumOffset > source.size - BLOCK_SIZE) {
+            return ApeV2ScanOutcome.NotPresent
+        }
 
         val candidateOffsets = buildList {
             add(source.size - BLOCK_SIZE)
@@ -32,7 +38,7 @@ object ApeV2TagScanner {
                     add(id3v1Offset - BLOCK_SIZE)
                 }
             }
-        }.distinct()
+        }.filter { it >= minimumOffset }.distinct()
 
         var malformedReason: String? = null
         var unsupportedReason: String? = null
