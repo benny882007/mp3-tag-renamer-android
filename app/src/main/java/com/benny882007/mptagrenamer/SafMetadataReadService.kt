@@ -13,6 +13,7 @@ import com.benny882007.mptagrenamer.core.metadata.UnsupportedRandomAccessExcepti
 import com.benny882007.mptagrenamer.core.storage.SafRandomAccessByteSource
 import java.io.EOFException
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import java.nio.charset.Charset
 
 /**
@@ -35,16 +36,10 @@ class SafMetadataReadService(
             openSource(uri).use { source ->
                 reader.read(source, id3v1LegacyCharset)
             }
-        } catch (_: SecurityException) {
-            MetadataReadResult.Failure(MetadataReadFailure.AccessDenied)
-        } catch (_: EOFException) {
-            MetadataReadResult.Failure(MetadataReadFailure.UnexpectedEndOfSource)
-        } catch (_: UnsupportedRandomAccessException) {
-            MetadataReadResult.Failure(MetadataReadFailure.UnsupportedRandomAccess)
-        } catch (_: UnsupportedOperationException) {
-            MetadataReadResult.Failure(MetadataReadFailure.UnsupportedRandomAccess)
-        } catch (_: IOException) {
-            MetadataReadResult.Failure(MetadataReadFailure.IoError)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            MetadataReadResult.Failure(classifySafMetadataReadFailure(error))
         }
 
         val metadata = (rawResult as? MetadataReadResult.Success)?.let {
@@ -58,3 +53,13 @@ data class SafMetadataReadResult(
     val raw: MetadataReadResult,
     val metadata: AudioMetadata?
 )
+
+internal fun classifySafMetadataReadFailure(error: Exception): MetadataReadFailure =
+    when (error) {
+        is SecurityException -> MetadataReadFailure.AccessDenied
+        is EOFException -> MetadataReadFailure.UnexpectedEndOfSource
+        is UnsupportedRandomAccessException,
+        is UnsupportedOperationException -> MetadataReadFailure.UnsupportedRandomAccess
+        is IOException -> MetadataReadFailure.IoError
+        else -> MetadataReadFailure.IoError
+    }

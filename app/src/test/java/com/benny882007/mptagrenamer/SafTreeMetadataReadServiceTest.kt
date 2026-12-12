@@ -1,8 +1,10 @@
 package com.benny882007.mptagrenamer
 
 import android.net.Uri
+import com.benny882007.mptagrenamer.core.metadata.MetadataReadFailure
 import com.benny882007.mptagrenamer.core.metadata.MetadataReadResult
 import com.benny882007.mptagrenamer.core.storage.Mp3Document
+import java.io.IOException
 import java.nio.charset.Charset
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
@@ -62,6 +64,36 @@ class SafTreeMetadataReadServiceTest {
         assertNull(reads[1].second)
         assertEquals("windows-1251", results[0].charsetNameUsed)
         assertNull(results[1].charsetNameUsed)
+    }
+
+    @Test
+    fun recordsOneFailureForAFileAndContinuesWithNextDocument() = runBlocking {
+        val results = mutableListOf<SafTreeFileMetadataResult>()
+        val service = SafTreeMetadataReadService(
+            forEachMp3 = { _, onMp3 ->
+                onMp3(first)
+                onMp3(second)
+            },
+            readDocument = { uri, _ ->
+                if (uri == first.uri) throw IOException("simulated per-file failure")
+                SafMetadataReadResult(MetadataReadResult.UnsupportedFile, null)
+            }
+        )
+
+        val processed = service.read(
+            treeUri = treeUri,
+            charsetNameFor = { null },
+            charsetResolver = Charset::forName,
+            onResult = { results += it }
+        )
+
+        assertEquals(2, processed)
+        assertEquals(2, results.size)
+        assertEquals(
+            MetadataReadResult.Failure(MetadataReadFailure.IoError),
+            results[0].result.raw
+        )
+        assertEquals(MetadataReadResult.UnsupportedFile, results[1].result.raw)
     }
 
     @Test

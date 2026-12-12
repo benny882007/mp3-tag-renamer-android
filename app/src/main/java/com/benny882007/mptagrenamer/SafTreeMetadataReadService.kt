@@ -2,7 +2,10 @@ package com.benny882007.mptagrenamer
 
 import android.net.Uri
 import com.benny882007.mptagrenamer.core.storage.Mp3Document
+import com.benny882007.mptagrenamer.core.metadata.MetadataReadFailure
+import com.benny882007.mptagrenamer.core.metadata.MetadataReadResult
 import java.nio.charset.Charset
+import kotlinx.coroutines.CancellationException
 
 data class SafTreeFileMetadataResult(
     val document: Mp3Document,
@@ -31,9 +34,19 @@ class SafTreeMetadataReadService(
     ): Int {
         var processed = 0
         forEachMp3(treeUri) { document ->
-            val charsetName = charsetNameFor(document.uri)
-            val charset = charsetName?.let(charsetResolver)
-            val result = readDocument(document.uri, charset)
+            var charsetName: String? = null
+            val result = try {
+                charsetName = charsetNameFor(document.uri)
+                val charset = charsetName?.let(charsetResolver)
+                readDocument(document.uri, charset)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                SafMetadataReadResult(
+                    MetadataReadResult.Failure(classifySafMetadataReadFailure(error)),
+                    null
+                )
+            }
             onResult(SafTreeFileMetadataResult(document, charsetName, result))
             processed++
         }

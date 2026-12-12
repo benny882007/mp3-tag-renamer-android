@@ -365,6 +365,7 @@ class Id3RawTagScannerTest {
     fun reportsVersionSpecificDefinedHeaderFeaturesAsUnsupported() {
         val cases = listOf(
             2 to 0x40, // ID3v2.2 compression
+            2 to 0x80, // ID3v2.2 tag-level unsynchronisation remains unsupported
             4 to 0x10  // footer
         )
 

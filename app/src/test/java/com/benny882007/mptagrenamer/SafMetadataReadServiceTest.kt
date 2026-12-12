@@ -48,6 +48,29 @@ class SafMetadataReadServiceTest {
     }
 
     @Test
+    fun closesSourceAndClassifiesUnexpectedReaderFailure() = runBlocking {
+        val source = RecordingSource()
+        val reader = object : Mp3MetadataReader {
+            override suspend fun read(
+                source: RandomAccessByteSource,
+                id3v1LegacyCharset: Charset?
+            ): MetadataReadResult {
+                throw IllegalStateException("simulated parser failure")
+            }
+        }
+        val service = SafMetadataReadService({ source }, reader)
+
+        val result = service.read(Uri.parse("content://provider/document/song.mp3"))
+
+        assertTrue(source.closed)
+        assertEquals(
+            MetadataReadResult.Failure(MetadataReadFailure.IoError),
+            result.raw
+        )
+        assertNull(result.metadata)
+    }
+
+    @Test
     fun closesSourceAndClassifiesReaderIoFailure() = runBlocking {
         val source = RecordingSource()
         val reader = object : Mp3MetadataReader {
