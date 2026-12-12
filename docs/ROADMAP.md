@@ -1,6 +1,6 @@
 # Дорожная карта — MP3 Tag Renamer for Android
 
-Последнее обновление: 2026-12-10
+Последнее обновление: 2026-12-12
 
 ## Цель бета-релиза
 
@@ -293,3 +293,7 @@ MusicBrainz, Cover Art Archive и AcoustID остаются необязател
 | 2026-12-11 | CI #215 (run `48725471383`, commit `16e8ff0`) завершился failure на компиляции `MetadataResolver.kt`: после перехода на `mapNotNull` остались ссылки на несуществующий `index` (строки 84 и 92). Это ошибка реализации, не теста; исправление продолжено в следующих коммитах. |
 | 2026-12-11 | CI #216 (run `48744554569`, commit `dfb293d`) завершился failure на компиляции `MetadataResolver.kt`: `headerOffset` отсутствовал у общего типа результата в использованном обращении (строка 59). Следующая правка извлекает offset через exhaustive `when` по вариантам outcome. |
 | 2026-12-11 | CI #217 (run `48770215488`, commit `3ed8044`) успешно завершился. `MetadataResolver` сопоставляет текстовый outcome с исходным `Id3RawTagLayout.frames` по `headerOffset` и записывает физический `frameIndex`, поэтому пропущенные нетекстовые кадры (например APIC) учитываются. Regression test `frameIndexPointsToOriginalTagFrameIncludingSkippedNonTextFrames` подтверждает индекс 1 для TIT2 после APIC и сохраняет byte offset 21. Полный workflow прошёл: build/tests, resolved dependency reports и CycloneDX SBOM. `main` не изменялась. |
+
+| 2026-12-12 | CI #218 (run `48798355100`, commit `c623ba2`) успешно завершился. Добавлен тест `diagnosticOutcomesKeepOriginalFrameIndexesAfterSkippedNonTextFrames`: Invalid TIT2 и Unsupported TPE1 сохраняют физические индексы исходных кадров после пропущенного APIC. `main` не изменялась. |
+| 2026-12-12 | CI #219–#221 (runs `48921209114`, `48921219854`, `48921232537`) отменены автоматикой `cancel-in-progress` после последовательных push в одну ветку. Эти запуски не являются ни успешными, ни неуспешными результатами тестирования. Выявлен процессный недостаток: несколько логически связанных файлов/тестов были отправлены отдельными коммитами; дальнейшие связанные изменения следует группировать в один commit и ждать завершения CI перед следующим push. |
+| 2026-12-12 | CI #222 (run `48921245802`, commit `7424f3a`) успешно завершился. `Id3TextFrameOutcome.Invalid` сохраняет известный charset для некорректной последовательности в стандартном text frame и TXXX; `MetadataResolver` переносит charset в `MetadataSource`. Добавлены reader и resolver regression tests: UTF-8 с malformed byte sequence `C3 28` сохраняет `UTF-8`, не пытаясь исправить или переинтерпретировать текст. Build/tests, resolved dependency reports, CycloneDX SBOM и upload dependency audit reports завершились успешно. `main` не изменялась. |
