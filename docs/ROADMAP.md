@@ -149,13 +149,15 @@
 - [x] Форматирование `{track:02}`/`{disc:02}`: нули добавляются к ведущему числу, суффикс `/total` сохраняется; неподходящие значения не изменяются и сопровождаются diagnostic.
 - [x] Renderer использует выбранный MetadataFieldState: multi-values сохраняет порядок; AmbiguousLegacy выводит verbatim с warning; Absent/Empty/Invalid/Unsupported считаются отсутствующими; sanitization/transliteration не выполняются внутри renderer.
 - [ ] Режим «как есть» и отдельный режим transliteration; исходные ID3 значения остаются неизменными.
-- [ ] Проверить ICU4J 79.1 на фактическом minSdk приложения, Java/desugaring и runtime; измерить APK size до/после R8.
+- [x] Проверить ограничения ICU на Android и упаковку ICU4J 79.1: platform `android.icu.text.Transliterator` доступен только с API 29; Android ICU version и IDs зависят от версии ОС; полный `icu4j:79.1` JAR — 14.6 MB. См. ADR-0006.
+- [ ] Измерить минимальную связку ICU4J `core` + `translit` на minSdk 24, проверить Java 11 bytecode/desugaring и APK/AAB size после R8; до этого runtime dependency не добавлять.
 - [ ] Зафиксировать набор поддерживаемых transliterator IDs и тестовую матрицу письменностей; неизвестные фрагменты не удалять.
 - [ ] Пользовательские исключения/ручная корректировка результата; явно различать транслитерацию и перевод.
-- [ ] Unicode-safe sanitization, явная NFC/NFD policy (по умолчанию сохранять исходную последовательность), ограничения имени/пути провайдера.
+- [x] Unicode-safe sanitization, явная NFC/NFD policy (по умолчанию сохранять исходную последовательность), provider-supplied UTF-8 byte limit и code-point-safe truncation.
 - [x] Реализовать отдельный filename sanitizer: path separators/NUL/control characters заменяются с diagnostics; Unicode normalization выбирается явно и по умолчанию сохраняется; UTF-8 byte limit задаётся вызывающей стороной и не разрезает code point.
 - [ ] Проверять дубликаты и коллизии в filename preview; provider-specific byte limits и сохранение расширения должны задаваться до безопасного batch rename.
-- [ ] Подключить parser/renderer к UI preview и сохранять профили шаблонов и настроек.
+- [x] Подключить parser/renderer к Compose UI preview; шаблон редактируется в памяти и preview ограничен первыми 50 файлами.
+- [ ] Сохранять профили шаблонов и настроек.
 
 **Критерий выхода:** превью имени детерминировано, повторяемо, без сетевого доступа и без потери исходного текста.
 
@@ -333,3 +335,5 @@ MusicBrainz, Cover Art Archive и AcoustID остаются необязател
 | 2026-12-12 | CI #259 (run `48964135450`, commit `e374677`) успешно завершился: APK assembly, все пять модульных unit-test tasks, dependency reports и CycloneDX SBOM прошли. |
 
 | 2026-12-12 | CI #260 (run `48964713056`, commit `02a2c3d`) успешно завершился: APK assembly, app/domain/metadata/storage/templates unit tests, dependency reports и CycloneDX SBOM прошли. Compose template editor/preview скомпилирован; физическое устройство и SAF provider integration не проверялись. |
+
+| 2026-12-12 | Исследованы варианты офлайн-транслитерации для minSdk 24. Platform `android.icu.text.Transliterator` недоступен на API 24–28 и использует версию ICU устройства; полный ICU4J 79.1 добавляет 14.6 MB JAR. Production dependency отложена до выбора языкового охвата и size spike; см. ADR-0006. |

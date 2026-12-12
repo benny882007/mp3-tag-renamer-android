@@ -44,7 +44,7 @@ ID3v2 декодируется по маркеру кодировки каждо
 - Реализованы независимое чтение ID3v1, структурный scanner ID3v2.2/2.3/2.4, поддерживаемые extended headers, tag-level unsynchronisation ID3v2.3/2.4 и frame-level unsynchronisation ID3v2.4; текстовые кадры декодируются после обратного преобразования.
 - Реализованы структурное обнаружение APEv2, per-frame diagnostics, bounded reads, metadata resolver и нормализация стандартных жанровых ссылок TCON.
 - Реализованы SAF-backed random-access source, базовый UI выбора отдельных MP3/папки и пакетное чтение с отдельным результатом на файл. Проверка на реальных устройствах и разных SAF providers ещё не выполнена.
-- Parser/renderer шаблонов и policy-driven Unicode-safe filename sanitizer реализованы в `core:templates`; Compose UI уже предоставляет редактор шаблона и preview для первых 50 файлов. Transliteration и профили ещё не подключены.
+- Parser/renderer шаблонов и policy-driven Unicode-safe filename sanitizer реализованы в `core:templates`; Compose UI предоставляет редактор и preview первых 50 файлов. Transliteration отложена до выбора языкового охвата и проверки размера ICU4J; см. ADR-0006.
 - Writer и batch rename пока не реализованы.
 - CI #260 ([run 48964713056](https://github.com/benny882007/mp3-tag-renamer-android/actions/runs/48964713056), commit `02a2c3d`) успешно подтвердил APK assembly, dependency reports, CycloneDX SBOM и unit tests всех пяти модулей; Compose preview интеграция скомпилирована.
 - CI #259 ([run 48964135450](https://github.com/benny882007/mp3-tag-renamer-android/actions/runs/48964135450), commit `e374677`) успешно подтвердил APK assembly, dependency reports, CycloneDX SBOM и unit tests всех пяти модулей, включая template parser/renderer и filename sanitizer.
