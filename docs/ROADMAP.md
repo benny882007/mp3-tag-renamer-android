@@ -32,7 +32,7 @@
 - [x] Raw unknown-frame range regression: fixture helper для ID3v2.4 исправлен на synchsafe frame size; CI #129 прошёл успешно.
 - [x] Базовый пользовательский поток выбора отдельных MP3/SAF-папки, потокового обхода дерева, чтения ID3-метаданных, отображения девяти полей и выбора legacy charset подключён; пакетное чтение дерева поддерживает progress/cancellation и хранит preview не более 50 результатов. Проверено CI #207 и #208; реальные SAF providers/устройства ещё не проверены.
 - [x] Чистый парсер/renderer шаблонов имён добавлен в `core:templates`; синтаксис и поведение описаны в ADR-0004.
-- [ ] UI preview, Unicode-safe sanitization, transliteration engine, профили шаблонов, запись ID3 и безопасное batch rename ещё не реализованы.
+- [x] UI preview и Unicode-safe filename sanitization; Compose preview первых 50 файлов и diagnostics подтверждены CI #260.\n- [ ] Transliteration engine, профили шаблонов, запись ID3 и безопасное batch rename ещё не реализованы.
 - [ ] Локальная сборка/проверка на физическом Android устройстве и SD-карте не подтверждена.
 - [x] Добавлен device-side диагностический тест системного ICU: фиксирует API/устройство/ICU version, доступные IDs, выходы по русскому/немецкому/японскому/английскому корпусу и batch timing/heap/GC. CI компилирует androidTest APK; фактические измерения требуют запуска на API 35/37.
 
@@ -151,7 +151,7 @@
 - [x] Renderer использует выбранный MetadataFieldState: multi-values сохраняет порядок; AmbiguousLegacy выводит verbatim с warning; Absent/Empty/Invalid/Unsupported считаются отсутствующими; sanitization/transliteration не выполняются внутри renderer.
 - [ ] Режим «как есть» и отдельный режим transliteration; исходные ID3 значения остаются неизменными.
 - [x] Проверить ограничения ICU на Android и упаковку ICU4J 79.1: platform `android.icu.text.Transliterator` доступен только с API 29; Android ICU version и IDs зависят от версии ОС; полный `icu4j:79.1` JAR — 14.6 MB. См. ADR-0006.
-- [ ] Проверить системный `android.icu.text.Transliterator` на API 35 и API 37: доступные IDs, фактические результаты для русского/немецкого/японского/английского, холодную инициализацию, warm throughput и память. Android 17 — основная среда измерений.
+- [ ] Проверить системный `android.icu.text.Transliterator` на API 35 и API 37: доступные IDs, фактические результаты для русского/немецкого/японского/английского, создание экземпляра, warm throughput, heap delta и GC. Android 17 — основная среда измерений.
 - [ ] Зафиксировать проверенные IDs отдельно для API 35 и API 37; не считать `Any-Latin` корректной японской романизацией без тестов кандзи. Неизвестные/непрочитанные фрагменты не удалять.
 - [ ] Пользовательские исключения/ручная корректировка результата; явно различать транслитерацию и перевод.
 - [x] Unicode-safe sanitization, явная NFC/NFD policy (по умолчанию сохранять исходную последовательность), provider-supplied UTF-8 byte limit и code-point-safe truncation.

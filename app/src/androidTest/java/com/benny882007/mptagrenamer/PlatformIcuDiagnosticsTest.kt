@@ -78,7 +78,7 @@ class PlatformIcuDiagnosticsTest {
                 val initStart = SystemClock.elapsedRealtimeNanos()
                 val transliterator = runCatching { Transliterator.getInstance(id) }.getOrNull()
                     ?: return@forEach
-                val coldInitNanos = SystemClock.elapsedRealtimeNanos() - initStart
+                val instanceCreationNanos = SystemClock.elapsedRealtimeNanos() - initStart
                 val inputs = corpus.values.flatten()
                 repeat(200) { transliterator.transliterate(inputs[it % inputs.size]) }
 
@@ -111,14 +111,14 @@ class PlatformIcuDiagnosticsTest {
                             .put("medianBatchNanos", median)
                             .put("p95BatchNanos", sorted[p95Index])
                             .put("medianNanosPerString", median / batchSize)
-                            .put("heapDeltaBytes", heapAfter - heapBefore)
+                            .put("heapUsedDeltaBytes", heapAfter - heapBefore)
                             .put("gcCountDelta", if (gcBefore >= 0 && gcAfter >= 0) gcAfter - gcBefore else JSONObject.NULL)
                     )
                 }
                 put(
                     JSONObject()
                         .put("id", id)
-                        .put("coldInitializationNanos", coldInitNanos)
+                        .put("instanceCreationNanos", coldInitNanos)
                         .put("batches", batchResults)
                 )
             }

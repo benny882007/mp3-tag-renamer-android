@@ -23,7 +23,7 @@ The filename mode is opt-in and affects only generated filenames. It must not tr
 
 - Set app `minSdk = 35` to match Android 15+ product support. Keep `targetSdk = 36` unchanged; `compileSdk = 37` supports building and testing against Android 17 APIs.
 - Evaluate platform `android.icu.text.Transliterator` first on API 35 and API 37.
-- On both platforms, capture ICU version, available IDs, selected ID availability, exact outputs, cold initialization time, warm processing throughput, allocation/heap behavior and errors.
+- On both platforms, capture ICU version, available IDs, selected ID availability, exact outputs, instance creation time, warm processing throughput, allocation/heap behavior and errors.
 - Android 17 is the primary performance target. Android 15 is the minimum compatibility check.
 - Test Russian, German, Japanese and English independently. Japanese acceptance must distinguish kana romanization from kanji reading. Do not claim full Japanese support unless kanji test cases produce validated Japanese readings.
 - Keep transliteration outside template rendering and filename sanitization. Preserve source text and expose warnings/manual correction for unresolved fragments.
@@ -39,17 +39,17 @@ The filename mode is opt-in and affects only generated filenames. It must not tr
 
 ## Diagnostic implementation
 
-- `app/src/androidTest/java/com/benny882007/mptagrenamer/PlatformIcuDiagnosticsTest.kt` enumerates available IDs, records candidate outputs for the four target language groups, and measures cold instance creation plus warm batches of 50/500/5,000/20,000 strings.
+- `app/src/androidTest/java/com/benny882007/mptagrenamer/PlatformIcuDiagnosticsTest.kt` enumerates available IDs, records candidate outputs for the four target language groups, and measures first observed instance creation in the test process plus warm batches of 50/500/5,000/20,000 strings.
 - The test logs a JSON record under Logcat tag `PlatformIcuDiagnostics`. It is test-only and adds no production ICU dependency.
 - CI assembles the androidTest APK to catch API/signature and test-compilation issues; it does not claim device execution.
 
 ## Measurement protocol
 
 Run on a real API 37 device/emulator for primary results and API 35 for compatibility:
-- cold process start and first transliterator creation;
+- separate cold-process startup measurement (not provided by this in-process test);
 - warm processing batches of 50, 500, 5,000 and 20,000 tag-derived strings;
 - median and p95 per-string/batch latency;
-- Java heap before/after and peak where measurable, allocation/GC counts;
+- Java heap used before/after each batch and GC count delta; this is not a peak-heap profiler;
 - ID availability and output snapshots;
 - record device model, build fingerprint, API level and ICU version.
 
