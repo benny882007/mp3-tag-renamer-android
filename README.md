@@ -30,7 +30,7 @@ ID3v2 декодируется по маркеру кодировки каждо
 - `core:storage` — граница Android SAF и операций с документами.
 - `core:templates` — чистый парсер/рендерер шаблонов имён; зависит только от `core:domain`.
 
-Чтение ID3v1, структурный разбор ID3v2.2/2.3/2.4 (включая поддерживаемые extended headers и unsynchronisation), структурное обнаружение APEv2, декодирование текстовых кадров и resolver реализованы. Базовые сценарии выбора файлов и чтения MP3 из папки работают через SAF. В `core:templates` добавлены парсер и renderer шаблонов; UI preview, sanitization, transliteration, профили, writer и batch rename остаются в дорожной карте.
+Чтение ID3v1, структурный разбор ID3v2.2/2.3/2.4 (включая поддерживаемые extended headers и unsynchronisation), структурное обнаружение APEv2, декодирование текстовых кадров и resolver реализованы. Базовые сценарии выбора файлов и чтения MP3 из папки работают через SAF. В `core:templates` добавлены парсер, renderer и Unicode-safe sanitizer; Compose UI содержит редактор и preview первых 50 файлов. Для системного ICU добавлен device-side diagnostic/benchmark test (API 35+); результаты ещё не получены на физическом API 35/37 устройстве. ICU4J не включён; см. ADR-0006.
 
 ## Сборка
 
