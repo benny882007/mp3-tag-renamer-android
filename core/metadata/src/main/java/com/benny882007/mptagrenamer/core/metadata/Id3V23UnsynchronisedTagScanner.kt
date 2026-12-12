@@ -124,6 +124,12 @@ internal object Id3V23UnsynchronisedTagScanner {
 
         pending?.let { frames += it.finish(cursor.physicalOffset) }
 
+        if (paddingStart == null && cursor.lastLogicalByteValue == 0xff) {
+            return Id3ScanResult.Rejected(
+                "ID3v2.3 unsynchronised tag ending with 0xFF requires padding"
+            )
+        }
+
         if (extendedHeader.paddingSize != null &&
             actualPaddingSize != extendedHeader.paddingSize
         ) {
