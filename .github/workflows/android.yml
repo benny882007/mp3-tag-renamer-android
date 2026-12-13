@@ -147,7 +147,10 @@ jobs:
           system-image-api-level: ${{ matrix.system-image-api-level }}
           target: ${{ matrix.target }}
           arch: x86_64
-          profile: pixel_7
+          profile: pixel_2
+          ram-size: 4096M
+          heap-size: 512M
+          disable-spellchecker: true
           emulator-boot-timeout: 1800
           script: >-
             set +e; mkdir -p build/icu-diagnostics; ./gradlew --stacktrace --warning-mode all :app:installDebug :app:installDebugAndroidTest; install_status=$?; if [ "$install_status" -eq 0 ]; then adb shell pm list instrumentation > "build/icu-diagnostics/instrumentations-${API_LABEL}.txt" 2>&1; adb logcat -c; adb shell am instrument -w -r com.benny882007.mptagrenamer.test/androidx.test.runner.AndroidJUnitRunner > "build/icu-diagnostics/instrumentation-${API_LABEL}.txt" 2>&1; test_status=$?; else test_status="$install_status"; fi; adb logcat -d -v threadtime > "build/icu-diagnostics/logcat-${API_LABEL}.txt" 2>&1; grep -F "PlatformIcuDiagnostics" "build/icu-diagnostics/logcat-${API_LABEL}.txt" > "build/icu-diagnostics/api-${API_LABEL}.log" || true; if [ "$install_status" -ne 0 ]; then exit "$install_status"; fi; if [ "$test_status" -ne 0 ]; then exit "$test_status"; fi; grep -q "INSTRUMENTATION_CODE: -1" "build/icu-diagnostics/instrumentation-${API_LABEL}.txt" && grep -q "OK (1 test)" "build/icu-diagnostics/instrumentation-${API_LABEL}.txt"
