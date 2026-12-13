@@ -7,6 +7,7 @@ import android.os.Debug
 import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertTrue
@@ -25,7 +26,7 @@ import kotlin.math.ceil
 class PlatformIcuDiagnosticsTest {
 
     @Test
-    fun collectPlatformIcuDiagnosticsAndBenchmark() {
+    fun collectPlatformIcuDiagnostics() {
         assertTrue("This diagnostic requires Android 15/API 35+", Build.VERSION.SDK_INT >= 35)
 
         val availableIds = mutableListOf<String>()
@@ -70,10 +71,14 @@ class PlatformIcuDiagnosticsTest {
         }
         report.put("corpusOutputs", outputs)
 
+        val runBenchmark = InstrumentationRegistry.getArguments()
+            .getString("runBenchmark")?.toBooleanStrictOrNull() ?: false
+
         val benchmarkIds = presentCandidates.filter {
             it in setOf("Any-Latin", "Cyrillic-Latin", "Katakana-Latin", "Hiragana-Latin", "Japanese-Latin", "Han-Latin")
         }
-        report.put("benchmarks", JSONArray().apply {
+        if (runBenchmark) {
+            report.put("benchmarks", JSONArray().apply {
             benchmarkIds.forEach { id ->
                 val initStart = SystemClock.elapsedRealtimeNanos()
                 val transliterator = runCatching { Transliterator.getInstance(id) }.getOrNull()
@@ -122,7 +127,11 @@ class PlatformIcuDiagnosticsTest {
                         .put("batches", batchResults)
                 )
             }
-        })
+            })
+        } else {
+            report.put("benchmarks", JSONArray())
+                .put("benchmarkSkippedReason", "Disabled by default; pass runBenchmark=true on a physical device for performance measurements")
+        }
 
         val serialized = report.toString()
         val chunks = serialized.chunked(LOG_CHUNK_SIZE)
