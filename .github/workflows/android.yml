@@ -109,7 +109,7 @@ jobs:
         include:
           - api-level: 35
             system-image-api-level: 35
-            target: google_apis
+            target: default
             label: "35"
           - api-level: "37.1"
             system-image-api-level: "37.1"
@@ -148,7 +148,7 @@ jobs:
           target: ${{ matrix.target }}
           arch: x86_64
           profile: pixel_2
-          ram-size: 4096M
+          ram-size: 6144M
           heap-size: 512M
           disable-spellchecker: true
           emulator-boot-timeout: 1800
