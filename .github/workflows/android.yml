@@ -148,6 +148,7 @@ jobs:
           target: ${{ matrix.target }}
           arch: x86_64
           profile: pixel_7
+          emulator-boot-timeout: 1800
           script: ./gradlew --stacktrace --warning-mode all :app:connectedDebugAndroidTest; test_status=$?; mkdir -p build/icu-diagnostics; adb logcat -d -s PlatformIcuDiagnostics:I > "build/icu-diagnostics/api-${API_LABEL}.log" 2>&1; log_status=$?; if [ "$test_status" -ne 0 ]; then exit "$test_status"; fi; exit "$log_status"
 
       - name: Upload ICU diagnostics
