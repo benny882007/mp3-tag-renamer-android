@@ -99,3 +99,60 @@ jobs:
 
       - name: Build and test
         run: ./gradlew --stacktrace --warning-mode all :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :core:domain:testDebugUnitTest :core:metadata:testDebugUnitTest :core:storage:testDebugUnitTest :core:templates:testDebugUnitTest
+
+  instrumentation:
+    name: ICU instrumentation (API ${{ matrix.api-level }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [35, 37]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: "false"
+
+      - name: Install compile SDK
+        run: sdkmanager "platforms;android-37.1" "build-tools;37.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Run ICU diagnostics on emulator
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          API_LEVEL: ${{ matrix.api-level }}
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          script: |
+            set +e
+            ./gradlew --stacktrace --warning-mode all :app:connectedDebugAndroidTest
+            test_status=$?
+            mkdir -p build/icu-diagnostics
+            adb logcat -d -s PlatformIcuDiagnostics:I > "build/icu-diagnostics/api-${API_LEVEL}.log" 2>&1
+            log_status=$?
+            if [ "$test_status" -ne 0 ]; then exit "$test_status"; fi
+            exit "$log_status"
+
+      - name: Upload ICU diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: icu-diagnostics-api-${{ matrix.api-level }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/icu-diagnostics/
+          if-no-files-found: warn
+          retention-days: 30
