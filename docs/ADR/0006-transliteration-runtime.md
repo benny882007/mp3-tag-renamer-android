@@ -1,31 +1,35 @@
 # ADR-0006: Use platform ICU as the first transliteration candidate on Android 15+
 
-- **Status:** Platform-first evaluation; transliteration implementation deferred pending device tests.
-- **Date:** 2026-12-12
+- **Status:** Platform-first evaluation; API 37.1 diagnostics verified. API 35 device execution remains unverified because the CI emulator crashed during instrumentation startup. Production transliteration implementation is deferred.
+- **Date:** 2026-12-14
 
 ## Context
 
-The product baseline is Android 15+ (API 35+). The app's previous `minSdk = 24` contradicted that requirement and made the earlier ICU4J compatibility discussion unnecessarily broad. The app now sets `minSdk = 35`; `compileSdk = 37` remains the build baseline and Android 17 (API 37) is the primary performance-measurement environment. `targetSdk` remains 36 for now; changing target behavior is a separate decision.
+The product baseline is Android 15+ (API 35+). The app's previous `minSdk = 24` contradicted that requirement and made the earlier ICU4J compatibility discussion unnecessarily broad. The app now sets `minSdk = 35`; `compileSdk = 37.1` is the build baseline and Android 17 (API 37.1) is the primary performance-measurement environment. `targetSdk` remains 36 for now; changing target behavior is a separate decision.
 
 The filename mode is opt-in and affects only generated filenames. It must not translate meaning, mutate ID3 tags, or silently discard characters.
 
 ## Findings
 
 1. Android's `android.icu.text.Transliterator` has been available since API 29, so it is available throughout the supported API 35+ range.
-2. Android documentation lists ICU 75.1 for Android 15 / API 35. The ICU version follows the platform release. The published version table currently does not establish the ICU version shipped on the exact Android 17 device/build used for measurement; record `VersionInfo.ICU_VERSION` at runtime instead of assuming it.
+2. Android documentation lists ICU 75.1 for Android 15 / API 35. The ICU version follows the platform release. The published version table does not establish the ICU version shipped on every Android 17 device/build; record `VersionInfo.ICU_VERSION` at runtime instead of assuming it.
 3. Android explicitly warns that available transliterator IDs can vary across Android releases and device manufacturers. The app must inspect `Transliterator.getAvailableIDs()` and validate each required ID before using it.
-4. Platform ICU avoids bundling a second ICU data/runtime copy into the APK. This is the preferred first candidate for Russian and script-level transformations, subject to output tests.
-5. Japanese is the critical quality risk. Hiragana/Katakana-to-Latin conversion is not equivalent to Japanese text romanization when kanji are present. Generic Han-to-Latin behavior must not be assumed to produce Japanese readings; it may produce readings from another language or leave ambiguity. The corpus must contain common words, names, place names, mixed kanji/kana, katakana loanwords, and ambiguous readings. If reliable kanji readings are required, a Japanese morphological/dictionary-based engine may be necessary.
-6. German and English should not require a large transliteration engine: preserve ordinary Latin text and handle German orthographic characters under an explicitly chosen policy (for example, `ä→ae`, `ö→oe`, `ü→ue`, `ß→ss`, if the user selects filename-oriented German normalization). Do not apply those substitutions silently to every language.
-7. ICU4J 79.1 full artifact is approximately 14.6 MB as a JAR; that is not the final APK delta. Split-module closure, R8 reduction, packaged resources and runtime memory have not yet been measured. Do not add ICU4J to production merely because it offers more IDs.
+4. Platform ICU avoids bundling a second ICU data/runtime copy into the APK. This remains the preferred first candidate for script-level transformations, subject to output tests.
+5. **API 37.1 emulator evidence (CI run 49301980618, 2026-12-14):** the instrumentation test completed successfully (`OK (1 test)`, `INSTRUMENTATION_CODE: -1`) and reported ICU `78.3.0.0`. Both `Katakana-Latin/BGN` and `ja_Hrkt-ja_Latn/BGN` were available. They romanized kana (`こんにちは` → `konnichiha`, `さくら` → `sakura`) but left Kanji unchanged; mixed `漢字かな交じり文` became `漢字kana交jiri文`. These IDs therefore provide kana transliteration, not Japanese Kanji readings.
+6. On the same API 37.1 emulator, `Han-Latin` and `Han-Latin/Names` rendered Japanese Kanji examples as Chinese-style pinyin (for example, `東京` → `dōng jīng`). They are unsuitable as a Japanese-reading solution. The output is direct test evidence, not an inference from the transform names.
+7. **API 35 CI execution remains unverified.** APKs installed and the instrumentation runner was registered, but the app process was killed after an ANR while completing startup; the test body did not emit ICU diagnostics. This is an emulator/runtime failure, not evidence that the API 35 ICU APIs or IDs are absent.
+8. Generic `Any-Latin` output is not an acceptable Russian filename policy without further normalization: examples included `Щука` → `Ŝuka` and `Ёлка` → `Ëlka`. `Cyrillic-Latin` in the tested ICU build behaved like `Any-Latin` for these examples. German and English Latin text were generally preserved by the tested candidates.
+9. Japanese is the critical quality risk. Kanji readings require Japanese lexical/morphological analysis; generic Han-to-Latin transliteration must not be used as a substitute. If reliable Kanji readings are required, a Japanese morphological/dictionary-based engine may be necessary.
+10. German and English should not require a large transliteration engine: preserve ordinary Latin text and handle German orthographic characters under an explicitly chosen policy (for example, `ä→ae`, `ö→oe`, `ü→ue`, `ß→ss`, if the user selects filename-oriented German normalization). Do not apply those substitutions silently to every language.
+11. ICU4J 79.1 full artifact is approximately 14.6 MB as a JAR; that is not the final APK delta. Split-module closure, R8 reduction, packaged resources and runtime memory have not yet been measured. Do not add ICU4J to production merely because it offers more IDs.
 
 ## Decision
 
-- Set app `minSdk = 35` to match Android 15+ product support. Keep `targetSdk = 36` unchanged; `compileSdk = 37` supports building and testing against Android 17 APIs.
-- Evaluate platform `android.icu.text.Transliterator` first on API 35 and API 37.
-- On both platforms, capture ICU version, available IDs, selected ID availability, exact outputs, instance creation time, warm processing throughput, allocation/heap behavior and errors.
-- Android 17 is the primary performance target. Android 15 is the minimum compatibility check.
-- Test Russian, German, Japanese and English independently. Japanese acceptance must distinguish kana romanization from kanji reading. Do not claim full Japanese support unless kanji test cases produce validated Japanese readings.
+- Set app `minSdk = 35` to match Android 15+ product support. Keep `targetSdk = 36` unchanged; `compileSdk = 37.1` supports building and testing against Android 17 APIs.
+- Evaluate platform `android.icu.text.Transliterator` first on API 35 and API 37.1.
+- Treat all system transliterator IDs as runtime-optional: check `getAvailableIDs()` before instantiation and retain a deterministic fallback.
+- Android 17 is the primary performance target. Android 15 is the minimum compatibility check; its runtime test must pass before API 35 compatibility is marked verified.
+- Test Russian, German, Japanese and English independently. Japanese acceptance must distinguish kana romanization from Kanji reading. Do not claim full Japanese support unless Kanji test cases produce validated Japanese readings.
 - Keep transliteration outside template rendering and filename sanitization. Preserve source text and expose warnings/manual correction for unresolved fragments.
 - Do not add ICU4J until platform ICU fails a defined acceptance requirement and the missing capability is shown to justify its measured APK/RAM/CPU cost.
 
@@ -39,13 +43,13 @@ The filename mode is opt-in and affects only generated filenames. It must not tr
 
 ## Diagnostic implementation
 
-- `app/src/androidTest/java/com/benny882007/mptagrenamer/PlatformIcuDiagnosticsTest.kt` enumerates available IDs, records candidate outputs for the four target language groups, and measures first observed instance creation in the test process plus warm batches of 50/500/5,000/20,000 strings.
+- `app/src/androidTest/java/com/benny882007/mptagrenamer/PlatformIcuDiagnosticsTest.kt` enumerates available IDs and records candidate outputs for the four target language groups. It also contains optional warm-batch benchmark code; CI currently runs diagnostics with benchmarking disabled.
 - The test logs JSON in 3,000-character chunks under Logcat tag `PlatformIcuDiagnostics` to avoid Android log-line truncation. It is test-only and adds no production ICU dependency.
-- CI assembles the androidTest APK to catch API/signature and test-compilation issues; it does not claim device execution.
+- CI builds and installs the instrumentation APKs. API 37.1 instrumentation has completed successfully once; API 35 instrumentation has not yet completed successfully. A compile or install success alone does not count as a device execution pass.
 
 ## Measurement protocol
 
-Run on a real API 37 device/emulator for primary results and API 35 for compatibility:
+Run on a real API 37 device for primary performance results and API 35 for compatibility:
 - separate cold-process startup measurement (not provided by this in-process test);
 - warm processing batches of 50, 500, 5,000 and 20,000 tag-derived strings;
 - median and p95 per-string/batch latency;
@@ -53,7 +57,7 @@ Run on a real API 37 device/emulator for primary results and API 35 for compatib
 - ID availability and output snapshots;
 - record device model, build fingerprint, API level and ICU version.
 
-Do not infer device performance from desktop JVM tests or JAR size. A compile-only CI run does not count as a device benchmark.
+The API 37.1 CI emulator run validates functional output only. Its high system load and repeated system-process ANRs make it unsuitable for performance conclusions. Do not infer device performance from desktop JVM tests or JAR size.
 
 ## References
 
@@ -67,4 +71,5 @@ Do not infer device performance from desktop JVM tests or JAR size. A compile-on
 - The app no longer claims compatibility below Android 15.
 - No ICU4J production dependency is introduced.
 - System ICU availability is guaranteed by the minimum API, but specific IDs and linguistic quality are not; they remain runtime-checked and corpus-tested.
-- Japanese kanji romanization remains an explicit acceptance risk until verified on API 35 and API 37.
+- Kana transliteration is confirmed on the tested API 37.1 emulator; Japanese Kanji reading is not solved.
+- API 35 compatibility and performance remain unverified.
