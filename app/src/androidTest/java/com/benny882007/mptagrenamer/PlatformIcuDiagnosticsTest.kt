@@ -44,7 +44,8 @@ class PlatformIcuDiagnosticsTest {
 
         val candidateIds = listOf(
             "Any-Latin", "Cyrillic-Latin", "Russian-Latin",
-            "Katakana-Latin", "Hiragana-Latin", "Japanese-Latin", "Han-Latin"
+            "Katakana-Latin", "Hiragana-Latin", "Japanese-Latin", "Han-Latin",
+            "Katakana-Latin/BGN", "ja_Hrkt-ja_Latn/BGN", "Han-Latin/Names"
         )
         val presentCandidates = candidateIds.filter { it in availableIds }
 
@@ -75,7 +76,11 @@ class PlatformIcuDiagnosticsTest {
             .getString("runBenchmark")?.toBooleanStrictOrNull() ?: false
 
         val benchmarkIds = presentCandidates.filter {
-            it in setOf("Any-Latin", "Cyrillic-Latin", "Katakana-Latin", "Hiragana-Latin", "Japanese-Latin", "Han-Latin")
+            it in setOf(
+                "Any-Latin", "Cyrillic-Latin", "Katakana-Latin", "Hiragana-Latin",
+                "Japanese-Latin", "Han-Latin", "Katakana-Latin/BGN",
+                "ja_Hrkt-ja_Latn/BGN", "Han-Latin/Names"
+            )
         }
         if (runBenchmark) {
             report.put("benchmarks", JSONArray().apply {
