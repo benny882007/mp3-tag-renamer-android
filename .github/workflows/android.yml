@@ -148,7 +148,8 @@ jobs:
           target: ${{ matrix.target }}
           arch: x86_64
           profile: pixel_2
-          ram-size: 6144M
+          cores: 4
+          ram-size: 4096M
           heap-size: 512M
           disable-spellchecker: true
           emulator-boot-timeout: 1800
