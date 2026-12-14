@@ -5,7 +5,7 @@
 
 ## Context
 
-The product baseline is Android 15+ (API 35+). The app's previous `minSdk = 24` contradicted that requirement and made the earlier ICU4J compatibility discussion unnecessarily broad. The app now sets `minSdk = 35`; `compileSdk = 37.1` is the build baseline and Android 17 (API 37.1) is the primary performance-measurement environment. `targetSdk` remains 36 for now; changing target behavior is a separate decision.
+The product baseline is Android 15+ (API 35+). The app's previous `minSdk = 24` contradicted that requirement and made the earlier ICU4J compatibility discussion unnecessarily broad. The app now sets `minSdk = 35`; `compileSdk = 37` with `compileSdkMinor = 1` is the build baseline and Android 17 (API 37.1) is the primary performance-measurement environment. `targetSdk` remains 36 for now; changing target behavior is a separate decision.
 
 The filename mode is opt-in and affects only generated filenames. It must not translate meaning, mutate ID3 tags, or silently discard characters.
 
@@ -25,7 +25,7 @@ The filename mode is opt-in and affects only generated filenames. It must not tr
 
 ## Decision
 
-- Set app `minSdk = 35` to match Android 15+ product support. Keep `targetSdk = 36` unchanged; `compileSdk = 37.1` supports building and testing against Android 17 APIs.
+- Set app `minSdk = 35` to match Android 15+ product support. Keep `targetSdk = 36` unchanged; `compileSdk = 37` with `compileSdkMinor = 1` supports building and testing against Android 17 APIs.
 - Evaluate platform `android.icu.text.Transliterator` first on API 35 and API 37.1.
 - Treat all system transliterator IDs as runtime-optional: check `getAvailableIDs()` before instantiation and retain a deterministic fallback.
 - Android 17 is the primary performance target. Android 15 is the minimum compatibility check; its runtime test must pass before API 35 compatibility is marked verified.
