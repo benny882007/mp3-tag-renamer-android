@@ -5,7 +5,7 @@
 
 ## Context
 
-The product baseline is Android 15+ (API 35+). The app's previous `minSdk = 24` contradicted that requirement and made the earlier ICU4J compatibility discussion unnecessarily broad. The app now sets `minSdk = 35`; `compileSdk = 37` with `compileSdkMinor = 1` is the build baseline and Android 17 (API 37.1) is the primary performance-measurement environment. `targetSdk` remains 36 for now; changing target behavior is a separate decision.
+The product baseline is Android 15+ (API 35+). The app's previous `minSdk = 24` contradicted that requirement and made the earlier ICU4J compatibility discussion unnecessarily broad. The app now sets `minSdk = 35`; `compileSdk = 37` with `compileSdkMinor = 1` is the build baseline and Android 17 (API 37.1) is the primary functional test environment. `targetSdk` remains 36 for now; changing target behavior is a separate decision.
 
 The filename mode is opt-in and affects only generated filenames. It must not translate meaning, mutate ID3 tags, or silently discard characters.
 
@@ -28,7 +28,7 @@ The filename mode is opt-in and affects only generated filenames. It must not tr
 - Set app `minSdk = 35` to match Android 15+ product support. Keep `targetSdk = 36` unchanged; `compileSdk = 37` with `compileSdkMinor = 1` supports building and testing against Android 17 APIs.
 - Evaluate platform `android.icu.text.Transliterator` first on API 35 and API 37.1.
 - Treat all system transliterator IDs as runtime-optional: check `getAvailableIDs()` before instantiation and retain a deterministic fallback.
-- Android 17 is the primary performance target. Android 15 is the minimum compatibility check; its runtime test must pass before API 35 compatibility is marked verified.
+- Android 17 (API 37.1) is the primary functional test environment. Android 15 is the minimum compatibility check; its runtime test must pass before API 35 compatibility is marked verified.
 - Test Russian, German, Japanese and English independently. Japanese acceptance must distinguish kana romanization from Kanji reading. Do not claim full Japanese support unless Kanji test cases produce validated Japanese readings.
 - Keep transliteration outside template rendering and filename sanitization. Preserve source text and expose warnings/manual correction for unresolved fragments.
 - Do not add ICU4J until platform ICU fails a defined acceptance requirement and the missing capability is shown to justify its measured APK/RAM/CPU cost.
@@ -37,9 +37,9 @@ The filename mode is opt-in and affects only generated filenames. It must not tr
 
 The API 37.1 results establish that platform ICU alone does not provide Japanese Kanji readings. A dictionary-backed morphological analyzer is the next candidate to evaluate; no dependency has been added to the app.
 
-- Atilika Kuromoji describes itself as a self-contained Japanese morphological analyzer and explicitly supports extracting Kanji readings. Its IPADIC artifact is `com.atilika.kuromoji:kuromoji-ipadic:0.9.0`; token features include reading/pronunciation in Japanese kana. It is a smaller-scope candidate than bringing in a general search engine, but its artifact age and Android runtime compatibility still need verification.
+- Atilika Kuromoji describes itself as a self-contained Japanese morphological analyzer and explicitly supports extracting Kanji readings. Its IPADIC artifact is `com.atilika.kuromoji:kuromoji-ipadic:0.9.0`; token features include reading/pronunciation in Japanese kana. Maven Central lists this release as approximately 11 years old, and its bundled IPADIC data is `2.7.0-20070801`. The project documents a Java API, not Android/ART support; neither current dictionary coverage nor Android runtime compatibility is established. Treat it as a legacy prototype candidate, not an approved dependency.
 - Kuromoji's code is Apache-2.0, but its bundled dictionaries have separate third-party notices and terms. The IPADIC notice includes ICOT Free Software conditions requiring the no-warranty text to accompany redistribution. The dictionary is therefore not to be treated as covered solely by the library's Apache-2.0 license.
-- Apache Lucene's Kuromoji module also exposes morphological readings through `ReadingAttribute` and supports a reading-form filter with Romaji output. Lucene 9.x requires Java 11 or newer; Lucene 10.x requires Java 21 or newer. The 9.x line is the only plausible Lucene baseline under the project's current JDK 17 toolchain, but Android runtime/API compatibility and dependency size must be tested rather than assumed.
+- Apache Lucene's Kuromoji module exposes morphological readings through `ReadingAttribute` and supports a reading-form filter with Romaji output. Lucene 9.12.3 requires Java 11 or newer; current Lucene 10.6.1 requires Java 21 or newer. The 9.x line is therefore the only plausible Lucene baseline under the project's current JDK 17 toolchain. This JVM requirement does not establish Android/ART compatibility; Android runtime/API compatibility and dependency size must be tested rather than assumed.
 - Prototype acceptance must cover `東京`, `日本語`, `山田太郎`, `東京都新宿区`, mixed Kanji/kana, inflected words, katakana loanwords, and unknown/proper-name tokens. Unknown tokens must remain visibly unresolved rather than being silently converted using Chinese pinyin or guessed readings.
 - Before selecting a dictionary, audit the exact dictionary version's redistribution terms and notices. Then measure APK delta, DEX method count, startup cost, heap use, and throughput on API 35 and API 37.1. No production dependency is approved by this research note.
 
