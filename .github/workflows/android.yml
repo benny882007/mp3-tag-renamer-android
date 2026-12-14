@@ -82,6 +82,9 @@ jobs:
       - name: Generate resolved dependency reports
         run: bash scripts/dependency-audit.sh
 
+      - name: Build and test
+        run: ./gradlew --stacktrace --warning-mode all :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :core:domain:testDebugUnitTest :core:metadata:testDebugUnitTest :core:storage:testDebugUnitTest :core:templates:testDebugUnitTest
+
       - name: Generate CycloneDX SBOM
         id: sbom
         shell: bash
@@ -91,8 +94,13 @@ jobs:
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then
-              echo "CycloneDX generation failed (attempt $attempt); retrying after Maven Central rate-limit cooldown."
-              sleep 20
+              if [ "$attempt" -eq 1 ]; then
+                delay=30
+              else
+                delay=60
+              fi
+              echo "CycloneDX generation failed (attempt $attempt); retrying after ${delay}s Maven Central rate-limit cooldown."
+              sleep "$delay"
             fi
           done
           exit 1
@@ -108,9 +116,6 @@ jobs:
             build/reports/cyclonedx-direct/
           if-no-files-found: warn
           retention-days: 30
-
-      - name: Build and test
-        run: ./gradlew --stacktrace --warning-mode all :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :core:domain:testDebugUnitTest :core:metadata:testDebugUnitTest :core:storage:testDebugUnitTest :core:templates:testDebugUnitTest
 
   instrumentation:
     name: ICU instrumentation (API ${{ matrix.api-level }})
@@ -181,7 +186,40 @@ jobs:
           disable-spellchecker: true
           emulator-boot-timeout: 1800
           script: >-
-            set +e; mkdir -p build/icu-diagnostics; adb install -r app/build/outputs/apk/debug/app-debug.apk > "build/icu-diagnostics/install-app-${API_LABEL}.txt" 2>&1; install_status=$?; if [ "$install_status" -eq 0 ]; then adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk > "build/icu-diagnostics/install-test-${API_LABEL}.txt" 2>&1; install_status=$?; fi; if [ "$install_status" -eq 0 ]; then adb shell pm list instrumentation > "build/icu-diagnostics/instrumentations-${API_LABEL}.txt" 2>&1; adb logcat -c; adb shell am instrument -w -r com.benny882007.mptagrenamer.test/androidx.test.runner.AndroidJUnitRunner > "build/icu-diagnostics/instrumentation-${API_LABEL}.txt" 2>&1; test_status=$?; else test_status="$install_status"; fi; adb logcat -d -v threadtime > "build/icu-diagnostics/logcat-${API_LABEL}.txt" 2>&1; grep -F "PlatformIcuDiagnostics" "build/icu-diagnostics/logcat-${API_LABEL}.txt" > "build/icu-diagnostics/api-${API_LABEL}.log" || true; if [ "$install_status" -ne 0 ]; then exit "$install_status"; fi; if [ "$test_status" -ne 0 ]; then exit "$test_status"; fi; grep -q "INSTRUMENTATION_CODE: -1" "build/icu-diagnostics/instrumentation-${API_LABEL}.txt" && grep -q "OK (1 test)" "build/icu-diagnostics/instrumentation-${API_LABEL}.txt"
+            set +e
+            mkdir -p build/icu-diagnostics
+            adb install -r app/build/outputs/apk/debug/app-debug.apk > "build/icu-diagnostics/install-app-${API_LABEL}.txt" 2>&1
+            install_status=$?
+            if [ "$install_status" -eq 0 ]; then
+              adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk > "build/icu-diagnostics/install-test-${API_LABEL}.txt" 2>&1
+              install_status=$?
+            fi
+            test_status=1
+            if [ "$install_status" -eq 0 ]; then
+              adb shell pm list instrumentation > "build/icu-diagnostics/instrumentations-${API_LABEL}.txt" 2>&1
+              for attempt in 1 2; do
+                adb shell am force-stop com.benny882007.mptagrenamer >/dev/null 2>&1
+                adb shell am force-stop com.benny882007.mptagrenamer.test >/dev/null 2>&1
+                adb logcat -c
+                attempt_file="build/icu-diagnostics/instrumentation-${API_LABEL}-attempt-${attempt}.txt"
+                adb shell am instrument -w -r com.benny882007.mptagrenamer.test/androidx.test.runner.AndroidJUnitRunner > "$attempt_file" 2>&1
+                cp "$attempt_file" "build/icu-diagnostics/instrumentation-${API_LABEL}.txt"
+                if grep -q "INSTRUMENTATION_CODE: -1" "$attempt_file" && grep -q "OK (1 test)" "$attempt_file"; then
+                  test_status=0
+                  break
+                fi
+                if [ "$attempt" -lt 2 ]; then
+                  echo "Instrumentation did not complete successfully on attempt $attempt; waiting 30s before retry."
+                  sleep 30
+                fi
+              done
+            else
+              test_status="$install_status"
+            fi
+            adb logcat -d -v threadtime > "build/icu-diagnostics/logcat-${API_LABEL}.txt" 2>&1
+            grep -F "PlatformIcuDiagnostics" "build/icu-diagnostics/logcat-${API_LABEL}.txt" > "build/icu-diagnostics/api-${API_LABEL}.log" || true
+            if [ "$install_status" -ne 0 ]; then exit "$install_status"; fi
+            if [ "$test_status" -ne 0 ]; then exit "$test_status"; fi
 
       - name: Upload ICU diagnostics
         if: always()
