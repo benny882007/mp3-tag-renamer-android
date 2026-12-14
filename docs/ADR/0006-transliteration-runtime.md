@@ -33,6 +33,22 @@ The filename mode is opt-in and affects only generated filenames. It must not tr
 - Keep transliteration outside template rendering and filename sanitization. Preserve source text and expose warnings/manual correction for unresolved fragments.
 - Do not add ICU4J until platform ICU fails a defined acceptance requirement and the missing capability is shown to justify its measured APK/RAM/CPU cost.
 
+## Japanese Kanji reading candidate (research only)
+
+The API 37.1 results establish that platform ICU alone does not provide Japanese Kanji readings. A dictionary-backed morphological analyzer is the next candidate to evaluate; no dependency has been added to the app.
+
+- Atilika Kuromoji describes itself as a self-contained Japanese morphological analyzer and explicitly supports extracting Kanji readings. Its IPADIC artifact is `com.atilika.kuromoji:kuromoji-ipadic:0.9.0`; token features include reading/pronunciation in Japanese kana. It is a smaller-scope candidate than bringing in a general search engine, but its artifact age and Android runtime compatibility still need verification.
+- Kuromoji's code is Apache-2.0, but its bundled dictionaries have separate third-party notices and terms. The IPADIC notice includes ICOT Free Software conditions requiring the no-warranty text to accompany redistribution. The dictionary is therefore not to be treated as covered solely by the library's Apache-2.0 license.
+- Apache Lucene's Kuromoji module also exposes morphological readings through `ReadingAttribute` and supports a reading-form filter with Romaji output. Lucene 9.x requires Java 11 or newer; Lucene 10.x requires Java 21 or newer. The 9.x line is the only plausible Lucene baseline under the project's current JDK 17 toolchain, but Android runtime/API compatibility and dependency size must be tested rather than assumed.
+- Prototype acceptance must cover `東京`, `日本語`, `山田太郎`, `東京都新宿区`, mixed Kanji/kana, inflected words, katakana loanwords, and unknown/proper-name tokens. Unknown tokens must remain visibly unresolved rather than being silently converted using Chinese pinyin or guessed readings.
+- Before selecting a dictionary, audit the exact dictionary version's redistribution terms and notices. Then measure APK delta, DEX method count, startup cost, heap use, and throughput on API 35 and API 37.1. No production dependency is approved by this research note.
+
+References:
+- [Atilika Kuromoji README and dictionary coordinates](https://github.com/atilika/kuromoji)
+- [Atilika Kuromoji IPADIC notice](https://github.com/atilika/kuromoji/blob/master/kuromoji-ipadic/NOTICE.md)
+- [Lucene Kuromoji API](https://lucene.apache.org/core/9_12_3/analysis/kuromoji/index.html)
+- [Lucene system requirements](https://lucene.apache.org/core/10_5_2/SYSTEM_REQUIREMENTS.html)
+
 ## Minimum test corpus
 
 - Russian: `Привет мир`, `Щука`, `Ёлка`, mixed Latin/Cyrillic, names with soft/hard signs.
