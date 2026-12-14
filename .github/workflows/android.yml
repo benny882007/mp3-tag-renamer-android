@@ -185,7 +185,7 @@ jobs:
           heap-size: 512M
           disable-spellchecker: true
           emulator-boot-timeout: 1800
-          script: >-
+          script: |
             set +e
             mkdir -p build/icu-diagnostics
             adb install -r app/build/outputs/apk/debug/app-debug.apk > "build/icu-diagnostics/install-app-${API_LABEL}.txt" 2>&1
