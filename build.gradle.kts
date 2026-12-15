@@ -12,6 +12,9 @@ allprojects {
     version = "0.1.0"
 
     tasks.named<CyclonedxDirectTask>("cyclonedxDirectBom") {
+        if (project.path == ":" || project.path == ":core") {
+            enabled = false
+        }
         includeConfigs = listOf(
             "debugCompileClasspath",
             "debugRuntimeClasspath",
