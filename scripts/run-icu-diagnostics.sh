@@ -71,7 +71,10 @@ if [ "$install_status" -ne 0 ]; then
 fi
 
 capture_adb "instrumentations-${API_LABEL}.txt" shell pm list instrumentation
-capture_device_diagnostics "pre-instrumentation"
+capture_adb "pre-instrumentation-logcat-${API_LABEL}.txt" logcat -d -b all -v threadtime
+capture_adb "pre-instrumentation-cpu-pressure-${API_LABEL}.txt" shell cat /proc/pressure/cpu
+capture_adb "pre-instrumentation-memory-pressure-${API_LABEL}.txt" shell cat /proc/pressure/memory
+capture_adb "pre-instrumentation-last-anr-${API_LABEL}.txt" shell dumpsys activity lastanr
 adb logcat -c
 
 attempt_file="$OUT_DIR/instrumentation-${API_LABEL}.txt"
