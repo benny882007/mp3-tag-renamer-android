@@ -7,8 +7,10 @@ plugins {
     alias(libs.plugins.cyclonedx)
 }
 
-
 allprojects {
+    group = "com.benny882007"
+    version = "0.1.0"
+
     tasks.named<CyclonedxDirectTask>("cyclonedxDirectBom") {
         includeConfigs = listOf(
             "debugCompileClasspath",
@@ -17,9 +19,11 @@ allprojects {
             "releaseRuntimeClasspath",
             "debugUnitTestCompileClasspath",
             "debugUnitTestRuntimeClasspath",
+            "debugAndroidTestCompileClasspath",
+            "debugAndroidTestRuntimeClasspath",
             "classpath",
         )
-        testConfigs = listOf(".*UnitTest.*")
+        testConfigs = listOf(".*(UnitTest|AndroidTest).*")
         includeMetadataResolution = true
         includeBuildEnvironment = true
         failOnUnresolvedDependencies = true
