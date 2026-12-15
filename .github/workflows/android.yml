@@ -126,7 +126,7 @@ jobs:
         include:
           - api-level: 35
             system-image-api-level: 35
-            target: default
+            target: aosp_atd
             label: "35"
           - api-level: "37.1"
             system-image-api-level: "37.1"
