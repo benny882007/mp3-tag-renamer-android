@@ -1,57 +1,96 @@
 #!/usr/bin/env bash
-set +e
+set -uo pipefail
 
-mkdir -p build/icu-diagnostics
+OUT_DIR="build/icu-diagnostics"
+mkdir -p "$OUT_DIR"
 
-if [ "$API_LABEL" = "35" ]; then
-  echo "Allowing the minimum-API emulator to settle before instrumentation."
-  sleep 60
+capture_adb() {
+  local output="$1"
+  shift
+  adb "$@" > "$OUT_DIR/$output" 2>&1 || true
+}
+
+capture_device_diagnostics() {
+  local suffix="$1"
+
+  capture_adb "logcat-${API_LABEL}-${suffix}.txt" logcat -d -b all -v threadtime
+  grep -F "PlatformIcuDiagnostics" "$OUT_DIR/logcat-${API_LABEL}-${suffix}.txt" \
+    > "$OUT_DIR/api-${API_LABEL}-${suffix}.log" || true
+  capture_adb "last-anr-${API_LABEL}-${suffix}.txt" shell dumpsys activity lastanr
+  capture_adb "activity-processes-${API_LABEL}-${suffix}.txt" shell dumpsys activity processes
+  capture_adb "cpuinfo-${API_LABEL}-${suffix}.txt" shell dumpsys cpuinfo
+  capture_adb "meminfo-${API_LABEL}-${suffix}.txt" shell dumpsys meminfo
+  capture_adb "cpu-pressure-${API_LABEL}-${suffix}.txt" shell cat /proc/pressure/cpu
+  capture_adb "memory-pressure-${API_LABEL}-${suffix}.txt" shell cat /proc/pressure/memory
+  capture_adb "process-list-${API_LABEL}-${suffix}.txt" shell ps -A
+  capture_adb "system-properties-${API_LABEL}-${suffix}.txt" shell getprop
+}
+
+echo "Waiting for the emulator ADB transport."
+if ! timeout 180 adb wait-for-device; then
+  capture_adb "adb-devices-${API_LABEL}.txt" devices -l
+  exit 1
 fi
 
-adb get-state > "build/icu-diagnostics/adb-state-${API_LABEL}.txt" 2>&1
-device_status=$?
-if [ "$device_status" -ne 0 ]; then
-  adb devices -l > "build/icu-diagnostics/adb-devices-${API_LABEL}.txt" 2>&1
-  exit "$device_status"
+adb get-state > "$OUT_DIR/adb-state-${API_LABEL}.txt" 2>&1 || {
+  capture_adb "adb-devices-${API_LABEL}.txt" devices -l
+  exit 1
+}
+
+echo "Waiting for Android boot and Package Manager readiness."
+ready=0
+for attempt in $(seq 1 120); do
+  boot_completed="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
+  package_manager_ready="$(adb shell pm path android 2>/dev/null | tr -d '\r')"
+  if [ "$boot_completed" = "1" ] && [[ "$package_manager_ready" == package:* ]]; then
+    ready=1
+    break
+  fi
+  sleep 5
+done
+
+capture_adb "boot-state-${API_LABEL}.txt" shell getprop
+if [ "$ready" -ne 1 ]; then
+  capture_device_diagnostics "readiness-failure"
+  exit 1
 fi
 
-adb install -r app/build/outputs/apk/debug/app-debug.apk > "build/icu-diagnostics/install-app-${API_LABEL}.txt" 2>&1
+adb install -r app/build/outputs/apk/debug/app-debug.apk \
+  > "$OUT_DIR/install-app-${API_LABEL}.txt" 2>&1
 install_status=$?
 
 if [ "$install_status" -eq 0 ]; then
-  adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk > "build/icu-diagnostics/install-test-${API_LABEL}.txt" 2>&1
+  adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk \
+    > "$OUT_DIR/install-test-${API_LABEL}.txt" 2>&1
   install_status=$?
 fi
 
-test_status=1
-if [ "$install_status" -eq 0 ]; then
-  adb shell pm list instrumentation > "build/icu-diagnostics/instrumentations-${API_LABEL}.txt" 2>&1
-  for attempt in 1 2; do
-    adb shell am force-stop com.benny882007.mptagrenamer >/dev/null 2>&1
-    adb shell am force-stop com.benny882007.mptagrenamer.test >/dev/null 2>&1
-    adb logcat -c
-    attempt_file="build/icu-diagnostics/instrumentation-${API_LABEL}-attempt-${attempt}.txt"
-    adb shell am instrument -w -r com.benny882007.mptagrenamer.test/androidx.test.runner.AndroidJUnitRunner > "$attempt_file" 2>&1
-    cp "$attempt_file" "build/icu-diagnostics/instrumentation-${API_LABEL}.txt"
-    if grep -q "INSTRUMENTATION_CODE: -1" "$attempt_file" && grep -q "OK (1 test)" "$attempt_file"; then
-      test_status=0
-      break
-    fi
-    if [ "$attempt" -lt 2 ]; then
-      echo "Instrumentation did not complete successfully on attempt $attempt; waiting 30s before retry."
-      sleep 30
-    fi
-  done
-else
-  test_status="$install_status"
-fi
-
-adb logcat -d -v threadtime > "build/icu-diagnostics/logcat-${API_LABEL}.txt" 2>&1
-grep -F "PlatformIcuDiagnostics" "build/icu-diagnostics/logcat-${API_LABEL}.txt" > "build/icu-diagnostics/api-${API_LABEL}.log" || true
-
 if [ "$install_status" -ne 0 ]; then
+  capture_device_diagnostics "install-failure"
   exit "$install_status"
 fi
-if [ "$test_status" -ne 0 ]; then
-  exit "$test_status"
+
+capture_adb "instrumentations-${API_LABEL}.txt" shell pm list instrumentation
+adb logcat -c
+
+attempt_file="$OUT_DIR/instrumentation-${API_LABEL}.txt"
+echo "Starting ICU instrumentation once; preserving the complete failure state."
+timeout 900 adb shell am instrument -w -r \
+  com.benny882007.mptagrenamer.test/androidx.test.runner.AndroidJUnitRunner \
+  > "$attempt_file" 2>&1
+test_status=$?
+
+if [ "$test_status" -eq 0 ] \
+  && grep -q "INSTRUMENTATION_CODE: -1" "$attempt_file" \
+  && grep -q "OK (1 test)" "$attempt_file"; then
+  capture_device_diagnostics "success"
+  exit 0
 fi
+
+echo "Instrumentation failed (exit=$test_status); collecting emulator and ANR diagnostics."
+capture_device_diagnostics "failure"
+
+if [ "$test_status" -eq 0 ]; then
+  exit 1
+fi
+exit "$test_status"
