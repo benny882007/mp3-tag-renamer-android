@@ -17,8 +17,8 @@ mkdir -p "$OUT_DIR"
   ./gradlew --version
 } > "$OUT_DIR/environment.txt"
 
-# Resolve both build variants and unit-test compile/runtime classpaths for every Android module.
-# These reports reflect Gradle's selected components and conflict resolution, not just declared versions.
+# Resolve both build variants and test classpaths for every Android module.
+# Android instrumentation dependencies are app-specific and are included separately.
 configurations=(
   ":app|debugCompileClasspath"
   ":app|debugRuntimeClasspath"
@@ -26,6 +26,8 @@ configurations=(
   ":app|releaseRuntimeClasspath"
   ":app|debugUnitTestCompileClasspath"
   ":app|debugUnitTestRuntimeClasspath"
+  ":app|debugAndroidTestCompileClasspath"
+  ":app|debugAndroidTestRuntimeClasspath"
   ":core:domain|debugCompileClasspath"
   ":core:domain|debugRuntimeClasspath"
   ":core:domain|releaseCompileClasspath"
