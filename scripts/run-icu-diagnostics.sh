@@ -71,6 +71,7 @@ if [ "$install_status" -ne 0 ]; then
 fi
 
 capture_adb "instrumentations-${API_LABEL}.txt" shell pm list instrumentation
+capture_device_diagnostics "pre-instrumentation"
 adb logcat -c
 
 attempt_file="$OUT_DIR/instrumentation-${API_LABEL}.txt"
