@@ -1,6 +1,6 @@
 # ADR-0006: Use platform ICU as the first transliteration candidate on Android 15+
 
-- **Status:** Platform-first evaluation; API 37.1 diagnostics verified on CI run #284. API 35 device execution remains unverified: the emulator installed both APKs, but the app process was killed after an ANR during process startup on both instrumentation attempts. Production transliteration implementation is deferred.
+- **Status:** Platform-first evaluation; API 37.1 diagnostics verified on CI run #290. API 35 device execution remains unverified: run #290 installed both APKs, but the app process was killed after an ANR during process startup. Production transliteration implementation is deferred.
 - **Date:** 2026-12-14
 
 ## Context
@@ -22,6 +22,7 @@ The filename mode is opt-in and affects only generated filenames. It must not tr
 9. Japanese is the critical quality risk. Kanji readings require Japanese lexical/morphological analysis; generic Han-to-Latin transliteration must not be used as a substitute. If reliable Kanji readings are required, a Japanese morphological/dictionary-based engine may be necessary.
 10. German and English should not require a large transliteration engine: preserve ordinary Latin text and handle German orthographic characters under an explicitly chosen policy (for example, `ä→ae`, `ö→oe`, `ü→ue`, `ß→ss`, if the user selects filename-oriented German normalization). Do not apply those substitutions silently to every language.
 11. ICU4J 79.1 full artifact is approximately 14.6 MB as a JAR; that is not the final APK delta. Split-module closure, R8 reduction, packaged resources and runtime memory have not yet been measured. Do not add ICU4J to production merely because it offers more IDs.
+12. **API 35 follow-up (CI run #290, commit `332fbde21f14b6e719cccce1d6288e85a416caa0`):** the revised diagnostic runner made one instrumentation attempt (no blind retry). Both APKs installed and the instrumentation package was registered, but the app process again failed startup and ActivityManager recorded `ANR in com.benny882007.mptagrenamer` / `failed to complete startup`; instrumentation returned `shortMsg=Process crashed` and code `0`. The snapshot showed `system_server` at 114% CPU, total CPU at 97%, and `dumpsys meminfo` timing out at 10 seconds. Other system processes also died or hit ANRs during the same window. No `FATAL EXCEPTION` or app-native fatal signal was found for the app; the only explicit SIGABRT in the captured Logcat belonged to `com.android.bluetooth`. The ANR trace was not present in `dumpsys activity lastanr`, so the diagnostic script now collects DropBox entries for data/system app ANRs and crashes on failures. The `/proc/pressure/*` files returned `Permission denied` on this emulator and have been removed from the diagnostic capture. This evidence still does not establish an app or ICU defect; API 35 remains unverified.
 
 ## Decision
 
@@ -60,8 +61,8 @@ References:
 ## Diagnostic implementation
 
 - `app/src/androidTest/java/com/benny882007/mptagrenamer/PlatformIcuDiagnosticsTest.kt` enumerates available IDs and records candidate outputs for the four target language groups. It also contains optional warm-batch benchmark code; CI currently runs diagnostics with benchmarking disabled.
-- The test logs JSON in 3,000-character chunks under Logcat tag `PlatformIcuDiagnostics` to avoid Android log-line truncation. It is test-only and adds no production ICU dependency.
-- CI builds and installs the instrumentation APKs. API 37.1 instrumentation completed successfully in runs #280 and #284 (`OK (1 test)`, `INSTRUMENTATION_CODE: -1`); the #284 test reported ICU `78.3.0.0` and took 361.86 seconds. API 35 instrumentation has not completed successfully. A compile or install success alone does not count as a device execution pass.
+- The test logs JSON in 3,000-character chunks under Logcat tag `PlatformIcuDiagnostics` to avoid Android log-line truncation. It is test-only and adds no production ICU dependency. On instrumentation failure, CI additionally captures Android DropBox records for data/system app ANRs and crashes; `dumpsys meminfo` uses a 30-second service timeout.
+- CI builds and installs the instrumentation APKs. API 37.1 instrumentation completed successfully in runs #280, #284 and #290 (`OK (1 test)`, `INSTRUMENTATION_CODE: -1`); the #290 test reported ICU `78.3.0.0`. API 35 instrumentation has not completed successfully. A compile or install success alone does not count as a device execution pass.
 
 ## Measurement protocol
 
