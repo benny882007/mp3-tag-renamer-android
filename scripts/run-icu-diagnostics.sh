@@ -19,9 +19,7 @@ capture_device_diagnostics() {
   capture_adb "last-anr-${API_LABEL}-${suffix}.txt" shell dumpsys activity lastanr
   capture_adb "activity-processes-${API_LABEL}-${suffix}.txt" shell dumpsys activity processes
   capture_adb "cpuinfo-${API_LABEL}-${suffix}.txt" shell dumpsys cpuinfo
-  capture_adb "meminfo-${API_LABEL}-${suffix}.txt" shell dumpsys meminfo
-  capture_adb "cpu-pressure-${API_LABEL}-${suffix}.txt" shell cat /proc/pressure/cpu
-  capture_adb "memory-pressure-${API_LABEL}-${suffix}.txt" shell cat /proc/pressure/memory
+  capture_adb "meminfo-${API_LABEL}-${suffix}.txt" shell dumpsys -t 30 meminfo
   capture_adb "process-list-${API_LABEL}-${suffix}.txt" shell ps -A
   capture_adb "system-properties-${API_LABEL}-${suffix}.txt" shell getprop
 }
@@ -72,8 +70,6 @@ fi
 
 capture_adb "instrumentations-${API_LABEL}.txt" shell pm list instrumentation
 capture_adb "pre-instrumentation-logcat-${API_LABEL}.txt" logcat -d -b all -v threadtime
-capture_adb "pre-instrumentation-cpu-pressure-${API_LABEL}.txt" shell cat /proc/pressure/cpu
-capture_adb "pre-instrumentation-memory-pressure-${API_LABEL}.txt" shell cat /proc/pressure/memory
 capture_adb "pre-instrumentation-last-anr-${API_LABEL}.txt" shell dumpsys activity lastanr
 adb logcat -c
 
@@ -93,6 +89,10 @@ fi
 
 echo "Instrumentation failed (exit=$test_status); collecting emulator and ANR diagnostics."
 capture_device_diagnostics "failure"
+capture_adb "dropbox-data-app-anr-${API_LABEL}.txt" shell dumpsys dropbox --print data_app_anr
+capture_adb "dropbox-system-app-anr-${API_LABEL}.txt" shell dumpsys dropbox --print system_app_anr
+capture_adb "dropbox-data-app-crash-${API_LABEL}.txt" shell dumpsys dropbox --print data_app_crash
+capture_adb "dropbox-system-app-crash-${API_LABEL}.txt" shell dumpsys dropbox --print system_app_crash
 
 if [ "$test_status" -eq 0 ]; then
   exit 1
