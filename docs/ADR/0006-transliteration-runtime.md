@@ -58,6 +58,11 @@ References:
 - Japanese kanji: `東京`, `日本語`, `山田太郎`, mixed `漢字かな交じり文`; expected reading must be curated, not guessed from a generic Han mapping.
 - English: `Hello world`, punctuation, apostrophes, accented names; default should remain unchanged unless a user-selected policy says otherwise.
 
+## CI SBOM and dependency-audit notes
+
+- CI run #290 completed the build, unit-test tasks, dependency audit and CycloneDX generation successfully. The aggregate SBOM contained 322 components and 321 dependency records; `androidx.test:runner` 1.7.0 and `androidx.test.ext:junit` 1.3.0 were present. The Android instrumentation configurations are now included in the SBOM and the standalone dependency-audit reports.
+- The first aggregate SBOM still logged disconnected-root warnings for the root Gradle project (`:`) and the empty parent project (`:core`). Neither is a software module: `settings.gradle.kts` includes `:app` and the four concrete `:core:*` modules, but not `:core` itself. The root CycloneDX configuration now disables the `cyclonedxDirectBom` task for `:` and `:core`, following the plugin's documented way to exclude projects from aggregation. The next CI run must confirm that the aggregate no longer reports disconnected roots and that all concrete module SBOMs remain present.
+- The SBOM task also logged that Maven metadata could not be resolved for the CycloneDX Gradle plugin marker and plugin artifact. This is a metadata-enrichment warning, not a failed Gradle dependency resolution; `failOnUnresolvedDependencies` remained enabled and the task completed. Do not treat those plugin metadata warnings as proof that the app's runtime dependency graph is incomplete.
 ## Diagnostic implementation
 
 - `app/src/androidTest/java/com/benny882007/mptagrenamer/PlatformIcuDiagnosticsTest.kt` enumerates available IDs and records candidate outputs for the four target language groups. It also contains optional warm-batch benchmark code; CI currently runs diagnostics with benchmarking disabled.
