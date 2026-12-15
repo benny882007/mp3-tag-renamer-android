@@ -3,6 +3,11 @@ set +e
 
 mkdir -p build/icu-diagnostics
 
+if [ "$API_LABEL" = "35" ]; then
+  echo "Allowing the minimum-API emulator to settle before instrumentation."
+  sleep 60
+fi
+
 adb get-state > "build/icu-diagnostics/adb-state-${API_LABEL}.txt" 2>&1
 device_status=$?
 if [ "$device_status" -ne 0 ]; then
